@@ -59,7 +59,7 @@ async function playOverTests(pg) {
   const full = lives();
   [...d.querySelectorAll('.num-btn')].find((b) => b !== rightBtn(pg)).click();
   check("une erreur y coûte un essai, comme d'habitude", lives() === full - 1);
-  await wait(REVIEW_SHOW * 2);
+  await wait(4200); // les explications globales verrouillent les réponses pendant 4 s
   check(
     'une autre question du même jeu est reposée, jamais un souvenir',
     !!d.querySelector('.count-row') &&

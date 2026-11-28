@@ -5,6 +5,8 @@
 /** @typedef {import('./engine.js').RoundHandlers} RoundHandlers */
 export {
   clearActiveTimer,
+  drawOther,
+  EXPLAIN_MS,
   flashModal,
   livesBar,
   loseLife,
