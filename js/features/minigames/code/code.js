@@ -50,7 +50,11 @@ function codeRedraw(g) {
   });
   codeAll('.code-sym').forEach((el) => el.classList.toggle('used', g.wheels.includes(el.dataset.s || '')));
   const open = /** @type {HTMLButtonElement | null} */ (document.getElementById('code-open'));
-  if (open) open.disabled = g.wheels.includes('');
+  if (open) {
+    const inactive = g.wheels.includes('');
+    open.setAttribute('aria-disabled', String(inactive));
+    open.dataset.sayWhy = inactive ? 'Pose un symbole sur chaque roue pour ouvrir le cadenas.' : '';
+  }
 }
 /**
  * Un symbole se pose sur la roue choisie ; s'il était sur une autre roue, il

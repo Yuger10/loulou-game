@@ -48,7 +48,7 @@ async function winProblems({ key, tier }) {
   const phrase = ev('strategyLine()');
   const shownWrong = howProblem(key, phrase);
   if (shownWrong) out.push(`${where} : ${shownWrong}`);
-  await h.waitFor(() => h.spoken.length > markS, 1000);
+  await h.waitFor(() => h.spoken.slice(markS).some((x) => x.includes(toSpoken(phrase || '?'))), 1000);
   const said = h.spoken.slice(markS).filter((x) => x.includes(toSpoken(phrase || '?')));
   const afterPraise = (ev('winPraises(" Lou")') || []).some(
     (p) => said[0] && said[0].includes(toSpoken(`${p} ${phrase}`)),

@@ -11,6 +11,7 @@ import {
   closeModal,
   confetti,
   onModalChange,
+  bindSpeakButtons,
   onModalClose,
   openModal,
   playSound,
@@ -27,12 +28,9 @@ import {
   bonusOnNewGame,
   endBonusChallenge,
   endStarMission,
-  inBonusChallenge,
   lastGame,
   missionProgress,
   normalDiff,
-  noteAnswerError,
-  noteStarError,
   noteStarGood,
   pickPracticeGame,
   progressCheer,
@@ -42,27 +40,12 @@ import {
 } from '../adaptive/index.js';
 import { maybeTeamOpening, teamCheerBy, teamWinExtras } from '../companion-team/index.js';
 import { queueGain } from '../gains/index.js';
-import {
-  currentHintQuestion,
-  explainClear,
-  explainShow,
-  hintNudge,
-  hintPolicy,
-  setHintCountable,
-  strategyLine,
-} from '../hints/index.js';
+import { explainClear, explainShow, hintNudge, hintPolicy, setHintCountable, strategyLine } from '../hints/index.js';
+import { recordSoloMistake } from './answer-errors.js';
 import { checkNewIsland, currentChar, markHelped, renderLagon } from '../island/index.js';
 import { partyAfterWin, partyScore, passTurn } from '../party/index.js';
-import {
-  STAR_OFFER_TEXT,
-  failTexts,
-  starBadgeRemove,
-  starMissionState,
-  starOfferHTML,
-  winBindStarOffer,
-  winStar,
-} from './star-ui.js';
-import { forgetSpokenHint, speakWrongHint } from '../screen/index.js';
+import { STAR_OFFER_TEXT, failTexts, starMissionState, starOfferHTML, winBindStarOffer, winStar } from './star-ui.js';
+import { forgetSpokenHint, resetChoicesRead, speakWrongHint } from '../screen/index.js';
 import { maybeStoryEpisode, noteStoryMission, storyProgressHTML } from '../story/index.js';
 import { newlyUnlockedLookItems, WARDROBE } from '../wardrobe/index.js';
 import { progressDots } from './progress.js';
@@ -247,15 +230,7 @@ function loseLife(target, opts = {}) {
     wrongFeedback(el); // el vaut null pour une erreur sans bouton (temps écoulé, mémoire)
     return false;
   }
-  noteAnswerError(); // pour l'espace parents
-  // défi étoile : 2 erreurs d'affilée referment la porte, la mission continue sans badge
-  if (noteStarError()) starBadgeRemove();
-  // une réponse fausse a été touchée (pas un temps écoulé), hors défi bonus : la
-  // révision espacée (js/features/review, plus haut : d'où l'événement) la garde
-  if (el && !inBonusChallenge()) {
-    const { kind, q } = currentHintQuestion();
-    if (kind) emit('answer:wrong', { kind, q });
-  }
+  recordSoloMistake(el); // espace parents, défi étoile et souvenir de la question
 
   playSound('wrong');
   vibrate(90);
@@ -275,7 +250,9 @@ function loseLife(target, opts = {}) {
     else setTimeout(onMissionFail, 520);
     return true;
   }
-  showToast(lives === 1 ? '⚠️ Dernier essai !' : `${lives} essais restants`);
+  // « dernière chance » ne se dit pas : la voix rassure (pas de pression)
+  if (lives === 1) showToast('⚠️ Dernier essai !', shown ? '' : "Plus qu'un essai. Prends ton temps.");
+  else showToast(`${lives} essais restants`, shown ? '' : undefined);
   // même logique à essais limités : une nouvelle question plutôt que
   // de réduire le choix restant jusqu'à la seule bonne réponse.
   if (opts.onRetry) scheduleRetry(opts.onRetry, shown ? EXPLAIN_MS : 900);
@@ -517,6 +494,7 @@ function playGame(key) {
   // pause douce réglée par les parents : plus de nouveau défi aujourd'hui
   // (l'espace parents répond true et montre l'écran de pause)
   if (emit('game:before', key).some(Boolean)) return;
+  resetChoicesRead(); // nouvelle mission : les choix écrits seront lus après la consigne
   bonusOnNewGame();
   beginStarMission(key); // porte ouverte : cette partie est une mission étoile
   if (hintPolicy.onMission) hintPolicy.onMission(key);
@@ -546,6 +524,7 @@ function onMissionFail() {
   endStarMission();
   missionFact = null;
   forgetSpokenHint();
+  resetChoicesRead();
   lives = 0;
   const c = (currentChar && CHARACTERS[currentChar]) || CHARACTERS.sirene;
   const who = hello();
@@ -558,7 +537,7 @@ function onMissionFail() {
     <div class="reward-box fail-box">
       ${buddySlot('oops', 'buddy-big fail-emoji')}
       <h2>${star.open ? 'Bien essayé !' : 'Raté !'}</h2>
-      <div class="speech">${msg}</div>
+      <div class="speech with-voice"><span class="txt">${msg}</span>${replayButton(msg)}</div>
       ${back ? `<div class="speech star-line">${back}</div>` : ''}
       <div class="speech" style="background:#FFF1EC;">
         ${charFace(currentChar || '')} <strong>${c.name}</strong> t'attend pour un nouvel essai !
@@ -567,6 +546,7 @@ function onMissionFail() {
     <button class="btn-primary" id="btn-retry">🔁 Réessayer</button>
     <button class="btn-ghost" id="btn-later">Plus tard</button>
   `);
+  bindSpeakButtons();
   const m = document.getElementById('modal');
   if (m) {
     m.classList.add('shake-hard');
@@ -603,6 +583,7 @@ function onMissionWin() {
   recordMission(true); // avant le mode course, qui s'arrête plus bas
   emit('game:after', { win: true }); // fin naturelle : la pause peut venir ensuite (js/features/rest)
   forgetSpokenHint();
+  resetChoicesRead();
   partyScore();
   // course : on avance d'une case ; si la ligne d'arrivée est franchie, l'écran de victoire s'affiche
   if (partyAfterWin()) return;
@@ -673,18 +654,9 @@ function prepareWin({ c, key, bonus, boost, solo, prevLevel, star }) {
   return { w, starKey };
 }
 
-/**
- * Le cadeau du personnage aidé, parfois un objet rare en plus, doublé au défi bonus.
- * @param {typeof CHARACTERS[string]} c
- */
-/* Les éloges de l'écran de victoire nomment ce que l'enfant a FAIT (chercher,
-   réfléchir, travailler), jamais ce qu'elle EST (forte, championne, maligne) :
-   après un échec, l'éloge de la personne décourage plus que celui de l'effort
-   (track erreurs-expliquees, D12). test/explications-strategies.test.js garde la liste. */
-/**
- * @param {string} who « ␣prénom » si le prénom est connu, sinon une chaîne vide
- * @returns {string[]}
- */
+/** @param {string} say */
+const replayButton = (say) =>
+  `<button type="button" class="btn-speak" data-say="${say.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}" aria-label="Écouter">🔈</button>`;
 /** @param {MissionWin} w */
 function winSpeech(w) {
   const { levelUp, praise, how, cheer, cheerBy, extras, lookWon, fact, c, it, bonus } = w;
@@ -704,6 +676,7 @@ function winMarkup(w) {
       <span class="win-stamp">${levelUp ? '🌟' : '✅'}</span>
       <h2>${levelUp ? `Niveau ${level()} !` : praise}</h2>
       ${how ? `<div class="speech win-how"><span aria-hidden="true">🧠</span> <span class="win-how-text">${how}</span></div>` : ''}
+      ${replayButton(winSpeech(w))}
       ${lookWon.length ? `<div class="speech look-won"><span aria-hidden="true">🎁</span> Nouveau pour ton avatar : <strong>${lookWon.join(', ')}</strong> (sac → Mon look)</div>` : ''}
       ${cheer ? `<div class="speech progress-cheer">${cheerBy ? `<span class="cheer-face" aria-hidden="true">${companionSVG(cheerBy, 'cheer')}</span><b>${COMPANIONS[cheerBy].name}</b>` : '<span aria-hidden="true">📈</span>'} ${cheer}</div>` : ''}
       ${extras.map((x) => `<div class="speech team-extra" data-by="${x.by}"><span class="cheer-face" aria-hidden="true">${companionSVG(x.by, 'cheer')}</span><span><b>${COMPANIONS[x.by].name}</b> ${x.text}</span></div>`).join('')}
@@ -730,6 +703,7 @@ function winMarkup(w) {
 }
 
 function winBindButtons() {
+  bindSpeakButtons();
   setHandler(document.getElementById('btn-yay'), 'click', () => {
     playSound('tap');
     closeModal();
@@ -770,6 +744,7 @@ onModalChange(() => {
 // lu resterait celui du défi. La porte reste ouverte : le jeu rejoué est un défi.
 onModalClose(() => {
   forgetSpokenHint();
+  resetChoicesRead();
   endStarMission();
 });
 

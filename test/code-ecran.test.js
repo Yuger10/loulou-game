@@ -51,7 +51,7 @@ function ouverture(p) {
   ]);
   check(`critère 26, palier ${p} : au départ la roue de gauche est choisie, « Ouvrir » est grisé`, () => [
     json(selected()) === json([0]),
-    open().disabled === true,
+    open().getAttribute('aria-disabled') === 'true',
     !one('#challenge-timer'),
   ]);
   ev('closeModal()');
@@ -71,7 +71,7 @@ function selection() {
     ...two,
   ]);
   check('critère 26 : avec une roue vide, « Ouvrir » ne fait rien', () => [
-    open().disabled === true,
+    open().getAttribute('aria-disabled') === 'true',
     ev('missionErrors') === 0,
     !one('.win-box'),
   ]);
@@ -87,14 +87,18 @@ function selection() {
   sym(c).click();
   check(
     'critère 26 : toutes les roues pleines, « Ouvrir » s’active ; la sélection reste sur la dernière roue posée',
-    () => [json(onWheels()) === json([b, a, c]), json(selected()) === json([2]), open().disabled === false],
+    () => [
+      json(onWheels()) === json([b, a, c]),
+      json(selected()) === json([2]),
+      open().getAttribute('aria-disabled') === 'false',
+    ],
   );
   wheel(0).click();
   sym(c).click();
   check('critère 25 : une roue pleine se change ; la roue vidée redevient vide, « Ouvrir » se grise', () => [
     json(onWheels()) === json([c, a, '']),
     json(selected()) === json([2]),
-    open().disabled === true,
+    open().getAttribute('aria-disabled') === 'true',
   ]);
   ev('closeModal()');
 }

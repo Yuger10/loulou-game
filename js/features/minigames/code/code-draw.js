@@ -72,7 +72,7 @@ function codeStageHTML(lock) {
       ${codeCluesHTML(lock)}
       <div class="code-lock"><span class="code-shackle"></span><div class="code-wheels">${wheels}</div></div>
       <div class="code-palette">${palette}</div>
-      <button class="btn-primary" id="code-open" disabled>🔓 Ouvrir</button>
+      <button class="btn-primary" id="code-open" aria-disabled="true" data-say-why="Pose un symbole sur chaque roue pour ouvrir le cadenas.">🔓 Ouvrir</button>
     </div>`;
 }
 
