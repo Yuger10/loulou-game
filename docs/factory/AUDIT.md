@@ -15,7 +15,7 @@
 | Dépendances | Aucune en production. `devDependencies` : esbuild, jsdom, acorn, acorn-walk (tests uniquement) |
 | Monorepo | Non |
 | Données | `localStorage` sur l'appareil, pas de serveur, pas de base de données |
-| Déploiement | **GitHub Pages en mode legacy, depuis la racine de `main`** : chaque merge sur `main` part directement en production |
+| Déploiement | **GitHub Pages en mode legacy, depuis la racine de `main`** : chaque merge sur `main` part directement en production ; `_config.yml` exclut les specs internes `conductor/` du build Jekyll, car leurs exemples JSDoc utilisent les délimiteurs `{{...}}` de Liquid |
 
 ## 1 bis. Cible d'exécution (ajouté le 22 novembre 2026, cothon 0.4.0-5)
 
