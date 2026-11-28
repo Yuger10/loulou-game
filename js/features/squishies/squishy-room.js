@@ -264,23 +264,30 @@ function sqBindPress(/** @type {HTMLElement} */ el) {
       const name = (SQUISHIES[id] || SQUISHY_TREASURES[id]).name,
         stored = squishyCrateCount(id);
       // rangé dans une boîte : on le dit (il reste dans la collection)
-      if (stored)
-        speak(
-          n > 1 ? `${name}. Tu en as ${n}, dont ${stored} dans tes boîtes.` : `${name} ! Il est rangé dans une boîte.`,
-        );
-      else speak(`${name}${n > 1 ? `. Tu en as ${n}.` : ' !'}`);
+      const message = stored
+        ? n > 1
+          ? `${name}. Tu en as ${n}, dont ${stored} dans tes boîtes.`
+          : `${name} ! Il est rangé dans une boîte.`
+        : `${name}${n > 1 ? `. Tu en as ${n}.` : ' !'}`;
+      speak(message, { interrupt: true, demand: true });
     });
   });
   el.querySelectorAll('.sq-cell[data-treasure]').forEach((b) => {
     setHandler(b, 'click', () => {
       playSound('tap');
-      speak(`Un trésor unique ! ${SQUISHY_TREASURES[/** @type {string} */ (b.dataset.treasure)].how}.`);
+      speak(`Un trésor unique ! ${SQUISHY_TREASURES[/** @type {string} */ (b.dataset.treasure)].how}.`, {
+        interrupt: true,
+        demand: true,
+      });
     });
   });
   el.querySelectorAll('.sq-cell[data-miss]').forEach((b) => {
     setHandler(b, 'click', () => {
       playSound('tap');
-      speak("Celui-là, tu ne l'as pas encore. Ouvre des boîtes surprises pour le trouver !");
+      speak("Celui-là, tu ne l'as pas encore. Ouvre des boîtes surprises pour le trouver !", {
+        interrupt: true,
+        demand: true,
+      });
     });
   });
 }
@@ -627,7 +634,7 @@ registerHints('rangement', sortingHints);
 ['squishy-btn', 'sq-room-link'].forEach((elId) => {
   const b = document.getElementById(elId);
   if (b)
-    b.addEventListener('click', () => {
+    setHandler(b, 'click', () => {
       playSound('tap');
       openSquishyRoom('collection');
     });

@@ -85,7 +85,7 @@ Registre des tracks Conductor, **dans l'ordre d'implémentation**. Feuille de ro
 
 > **Souhaits de la joueuse (22/11/2026) :** une île des crayons, une île des squishy dumplings, une île des coffres, un monde des chatouilles, ranger les squishies dans des boîtes, des jeux de mémoire et de résolution de problèmes, plus de maths, de la musique et des notes. Demandes du parent : des jeux pour aller plus loin que le niveau de l'âge, une voix partout et plus naturelle, de nouvelles idées pour mieux apprendre. Les cinq îles prévues avant pour la saison 3 (Nuages, Dinosaures, Fête Foraine, Bibliothèque, Étoiles) sont remplacées ; leurs mini-jeux utiles sont repris dans les nouvelles îles.
 
-- [ ] **Track: Une voix partout : tout texte montré à l'enfant se lit ou s'écoute au doigt (demande du parent)**
+- [x] **Track: Une voix partout : tout texte montré à l'enfant se lit ou s'écoute au doigt (demande du parent) (v77)**
 *Link: [./tracks/voix-partout_20261122/](./tracks/voix-partout_20261122/)*
 
 ---
@@ -95,17 +95,17 @@ Registre des tracks Conductor, **dans l'ordre d'implémentation**. Feuille de ro
 
 ---
 
-- [ ] **Track: Aller plus loin : la classe du profil et le défi étoile, un cran au-dessus (demande du parent)**
+- [x] **Track: Aller plus loin : la classe du profil et le défi étoile, un cran au-dessus (demande du parent) (v76)**
 *Link: [./tracks/aller-plus-loin_20261122/](./tracks/aller-plus-loin_20261122/)*
 
 ---
 
-- [ ] **Track: Les erreurs expliquées : après une erreur, le jeu montre pourquoi (idée de Claude, d'après la recherche)**
+- [x] **Track: Les erreurs expliquées : après une erreur, le jeu montre pourquoi (idée de Claude, d'après la recherche) : 10 jeux historiques livrés initialement en v67, puis les 8 jeux saison 3 en v74 ; 18 jeux expliqués**
 *Link: [./tracks/erreurs-expliquees_20261122/](./tracks/erreurs-expliquees_20261122/)*
 
 ---
 
-- [ ] **Track: La révision espacée : les questions ratées reviennent quelques jours plus tard (idée de Claude, d'après la recherche)**
+- [x] **Track: La révision espacée : les questions ratées reviennent quelques jours plus tard (idée de Claude, d'après la recherche), livrée en v67**
 *Link: [./tracks/revision-espacee_20261122/](./tracks/revision-espacee_20261122/)*
 
 ---

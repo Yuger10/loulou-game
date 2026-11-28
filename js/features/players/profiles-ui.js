@@ -9,7 +9,7 @@ import {
   companionSVG,
   defaultCompanionFor,
 } from '../../entities/companion/index.js';
-import { ageToDiff, GAME_LIST, gameTypesForAge } from '../../entities/difficulty/index.js';
+import { ageToDiff, GAME_LIST, gameTypesForAge, gradeToDiff } from '../../entities/difficulty/index.js';
 import { gameCount, levelOf, save, state } from '../../entities/game-state/index.js';
 import {
   addProfile,
@@ -37,7 +37,7 @@ import {
   speak,
   switchView,
 } from '../../shared/ui/index.js';
-import { pickPracticeGame } from '../adaptive/index.js';
+import { pickPracticeGame, starOf } from '../adaptive/index.js';
 import { teamOnGamePicker } from '../companion-team/index.js';
 import { renderLagon, setCurrentChar } from '../island/index.js';
 import { playGame, startMinigame } from '../minigame-engine/index.js';
@@ -83,7 +83,7 @@ function playersPanelHTML(sel) {
 function pickedPlayers(sel, pourQuoi) {
   const ids = profiles.list.filter((p) => sel.has(p.id)).map((p) => p.id);
   if (ids.length >= 2) return ids;
-  showToast('Choisis au moins 2 joueurs ✌️');
+  showToast('Choisis au moins 2 joueurs ✌️', '');
   speak(`Choisis au moins deux joueurs pour ${pourQuoi}.`);
   return null;
 }
@@ -98,7 +98,7 @@ function playSolo(sel) {
   renderProfile();
   renderLagon();
   speak(`Mode solo. À toi de jouer ${currentProfile().name || ''} !`);
-  showToast(`👤 ${avatarText(currentProfile().avatar)} ${currentProfile().name || ''}`);
+  showToast(`👤 ${avatarText(currentProfile().avatar)} ${currentProfile().name || ''}`, '');
 }
 
 /** @param {Set<string | null>} sel */
@@ -117,7 +117,7 @@ function playRace(sel) {
   if (!ids) return;
   const sansAge = profiles.list.filter((p) => sel.has(p.id) && !p.age);
   if (sansAge.length) {
-    showToast(`Ajoute l'âge de ${sansAge[0].name || 'ce joueur'} 🎂`);
+    showToast(`Ajoute l'âge de ${sansAge[0].name || 'ce joueur'} 🎂`, '');
     speak(`Indique l'âge de ${sansAge[0].name || 'ce joueur'} pour une course équitable.`);
     openPlayerSettings(sansAge[0].id);
     return;
@@ -188,14 +188,24 @@ function playerSummary(id) {
   }
 }
 
-/** @param {number | null} sel l'âge choisi */
-function ageSelector(sel) {
+// Sous les âges : le palier qui en découle. Si un adulte a choisi la classe de
+// l'enfant (espace parents), c'est elle qui règle le palier : l'aide le dit.
+/** @param {number | null} sel l'âge choisi @param {string} [grade] la classe du profil */
+function ageHint(sel, grade) {
+  if (!sel) return 'Sert à adapter la difficulté en course 🏁';
+  const byGrade = gradeToDiff(grade);
+  if (byGrade) return `Défi adapté : ${'⭐'.repeat(byGrade)} (classe ${grade}, choisie par un adulte)`;
+  return `Défi adapté : ${'⭐'.repeat(/** @type {number} */ (ageToDiff(sel)))}`;
+}
+
+/** @param {number | null} sel l'âge choisi @param {string} [grade] la classe du profil */
+function ageSelector(sel, grade) {
   const ages = [4, 5, 6, 7, 8, 9, 10, 11, 12];
   return `<label class="mini-label">🎂 Quel âge ?</label>
     <div class="age-grid">
       ${ages.map((a) => `<button class="age-opt ${Number(sel) === a ? 'sel' : ''}" data-age="${a}">${a}</button>`).join('')}
     </div>
-    <p class="mode-hint" id="age-hint">${sel ? `Défi adapté : ${'⭐'.repeat(/** @type {number} */ (ageToDiff(sel)))}` : 'Sert à adapter la difficulté en course 🏁'}</p>`;
+    <p class="mode-hint" id="age-hint">${ageHint(sel, grade)}</p>`;
 }
 
 /* --- Formulaires des joueurs (modèle commun de js/shared/ui/form.js) --- */
@@ -209,7 +219,7 @@ function backFromPlayerForm() {
 }
 
 const NAME_INPUT_ATTRS =
-  'type="text" maxlength="12" placeholder="Prénom" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"';
+  'type="text" maxlength="12" placeholder="Prénom" aria-label="Prénom" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"';
 const NAME_REQUIRED = "Écris d'abord un prénom, en haut.";
 /** @param {string} v */
 const escAttr = (v) => String(v || '').replace(/"/g, '&quot;');
@@ -223,6 +233,7 @@ const escAttr = (v) => String(v || '').replace(/"/g, '&quot;');
  *   gen: string,
  *   comp: string,
  *   allBuddies: boolean,
+ *   grade?: string,
  * }} PlayerFormValues
  */
 // les sections communes : Moi (prénom, âge), Mon avatar, Mon compagnon
@@ -231,7 +242,7 @@ function playerFormSections(o) {
   return [
     {
       title: '🙂 Moi',
-      html: `<input id="${o.nameId}" class="name-input-modal" ${NAME_INPUT_ATTRS} value="${escAttr(o.name)}">${ageSelector(o.age)}`,
+      html: `<input id="${o.nameId}" class="name-input-modal" ${NAME_INPUT_ATTRS} value="${escAttr(o.name)}">${ageSelector(o.age, o.grade)}`,
     },
     {
       title: '🎨 Mon avatar',
@@ -316,7 +327,7 @@ function openNewPlayer() {
         playSound('win');
         confetti();
         speak(`Bienvenue ${n} !`);
-        showToast(`${avatarText(f.av)} ${n} ajouté !`);
+        showToast(`${avatarText(f.av)} ${n} ajouté !`, '');
         backFromPlayerForm();
       },
       onCancel: () => backFromPlayerForm(),
@@ -399,7 +410,7 @@ function openPlayerSettings(id) {
       formSheet({
         title: `⚙️ ${p.name || 'Joueur'}`,
         sections: [
-          ...playerFormSections({ ...f, nameId: 'pe-name', comp: /** @type {string} */ (f.comp) }),
+          ...playerFormSections({ ...f, nameId: 'pe-name', comp: /** @type {string} */ (f.comp), grade: p.grade }),
           bdaySection(f.bday),
           { html: `<div class="speech" style="font-size:.82rem;">${playerSummary(id)}</div>` },
         ],
@@ -467,6 +478,11 @@ function pickPickerChoices(n) {
   return choices;
 }
 
+// le 🔈 à droite d'une carte : entendre le nom du jeu sans le lancer
+/** @param {string} name */
+const listenButton = (name) =>
+  `<button type="button" class="btn-speak" data-say="${escAttr(name)}" aria-label="Écouter : ${escAttr(name)}">🔈</button>`;
+
 /** @param {string} [charId] */
 function openGamePicker(charId) {
   if (charId) setCurrentChar(charId);
@@ -477,14 +493,14 @@ function openGamePicker(charId) {
     <div class="game-picker">
       ${choices
         .map(
-          (g) => `<button class="game-choice" data-game="${g.key}">
-        <span class="emoji">${g.emoji}</span><span class="nm">${g.name}</span>
-      </button>`,
+          (g) => `<div class="game-choice-wrap"><button class="game-choice" data-game="${g.key}">
+        <span class="emoji">${g.emoji}</span><span class="nm">${g.name}</span>${starOf(g.key).won >= 1 ? '<span class="star-mark" aria-hidden="true">⭐</span>' : ''}
+      </button>${listenButton(g.name)}</div>`,
         )
         .join('')}
-      <button class="game-choice surprise" data-game="random">
+      <div class="game-choice-wrap"><button class="game-choice surprise" data-game="random">
         <span class="emoji">🎲</span><span class="nm">Surprise</span>
-      </button>
+      </button>${listenButton('Surprise')}</div>
     </div>
   `);
   bindQuit();

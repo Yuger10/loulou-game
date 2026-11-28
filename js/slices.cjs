@@ -25,6 +25,7 @@ const SLICES = [
       'js/shared/lib/events.js',
       'js/shared/lib/version.js',
       'js/shared/lib/text.js',
+      'js/shared/lib/spoken.js',
       'js/shared/lib/storage.js',
     ],
     css: [],
@@ -40,6 +41,7 @@ const SLICES = [
       'js/shared/styles/responsive-v14.css',
       'js/shared/styles/design-system-v21.css',
       'js/shared/styles/devices.css',
+      'js/shared/styles/voice.css',
     ],
   },
   {
@@ -50,6 +52,7 @@ const SLICES = [
       'js/shared/ui/icons.js',
       'js/shared/ui/sound.js',
       'js/shared/ui/voice.js',
+      'js/shared/ui/listen.js',
       'js/shared/ui/feedback.js',
       'js/shared/ui/modal.js',
       'js/shared/ui/confirm.js',
@@ -72,6 +75,8 @@ const SLICES = [
     files: ['js/entities/squishy/squishies-s3.js', 'js/entities/squishy/squishies.js'],
     css: [],
   },
+  // la file de révision espacée : game-state la remet en forme à chaque lecture (readSave)
+  { id: 'review-queue', layer: 'entities', files: ['js/entities/review/review.js'], css: [] },
   { id: 'game-state', layer: 'entities', files: ['js/entities/game-state/state.js'], css: [] },
   { id: 'item', layer: 'entities', files: ['js/entities/item/items.js'], css: [] },
   {
@@ -136,6 +141,9 @@ const SLICES = [
     files: [
       'js/features/adaptive/session.js',
       'js/features/adaptive/skill-status.js',
+      'js/features/adaptive/day.js',
+      'js/features/adaptive/stars.js',
+      'js/features/adaptive/star-doors.js',
       'js/features/adaptive/skills.js',
       'js/features/adaptive/game-diff.js',
       'js/features/adaptive/adaptive.js',
@@ -225,7 +233,13 @@ const SLICES = [
   {
     id: 'minigame-engine',
     layer: 'features',
-    files: ['js/features/minigame-engine/engine.js'],
+    files: [
+      'js/features/minigame-engine/answer-errors.js',
+      'js/features/minigame-engine/engine.js',
+      'js/features/minigame-engine/progress.js',
+      'js/features/minigame-engine/star-ui.js',
+      'js/features/minigame-engine/win-rewards.js',
+    ],
     css: [
       'js/features/minigame-engine/engine.css',
       'js/features/minigame-engine/deck-v13.css',
@@ -233,6 +247,13 @@ const SLICES = [
       'js/features/minigame-engine/board-v21.css',
       'js/features/minigame-engine/timer.css',
     ],
+  },
+  // les souvenirs : après le moteur (elle l'écoute), avant les mini-jeux (ils s'y inscrivent)
+  {
+    id: 'review',
+    layer: 'features',
+    files: ['js/features/review/review.js'],
+    css: ['js/features/review/review.css'],
   },
   { id: 'minigame-memory', layer: 'features', files: ['js/features/minigames/memory/memory.js'], css: [] },
   { id: 'minigame-count', layer: 'features', files: ['js/features/minigames/count/count.js'], css: [] },
@@ -301,7 +322,7 @@ const SLICES = [
   {
     id: 'minigame-calc',
     layer: 'features',
-    files: ['js/features/minigames/calc/calc.js'],
+    files: ['js/features/minigames/calc/explain.js', 'js/features/minigames/calc/calc.js'],
     css: ['js/features/minigames/calc/calc.css'],
   },
   {
@@ -587,6 +608,7 @@ const CSS_ORDER = [
   'js/features/minigames/ladybugs/ladybugs.css',
   'js/features/minigames/potions/potions.css',
   'js/features/minigames/mirror/mirror.css',
+  'js/features/review/review.css',
   'js/features/minigames/trace/trace.css',
   'js/features/minigames/length/length.css',
   'js/features/minigames/tens/tens.css',
@@ -606,6 +628,8 @@ const CSS_ORDER = [
   'js/shared/ui/nav.css',
   // en dernier : le modèle de formulaire et la confirmation l'emportent sur les styles des features
   'js/shared/ui/form.css',
+  // tout à la fin : la taille du bouton 🔈 et le surlignage du texte lu (une seule règle pour tout le jeu)
+  'js/shared/styles/voice.css',
 ];
 
 module.exports = { SLICES, CSS_ORDER };

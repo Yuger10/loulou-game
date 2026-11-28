@@ -161,16 +161,19 @@ Chaque mini-jeu a maintenant son propre niveau pour chaque enfant (`js/adaptive.
 | v66.14 | en multijoueur, une paire ratée ou le temps écoulé passent la main |
 | v66.15 | au rythme magique, Boumbo joue tout le rythme avant la victoire |
 | v66.16 | dessins et paliers de la saison 2 dans leurs fichiers, max-lines 800 |
-
 | v72 | le bilan de la semaine pour les parents |
 | v73 | Squishies : des boîtes de rangement qui restent (idée de la joueuse) |
-| v74 | L'Île du Grand Concert (saison 3, île 5, grand final) : mini-jeux « Do, ré, mi » et « La mélodie », le xylophone d'or |
+| v74 | erreurs expliquées : ajout des huit mini-jeux de la saison 3 |
+| v78 | L'Île du Grand Concert (saison 3, île 5, grand final) : mini-jeux « Do, ré, mi » et « La mélodie », le xylophone d'or |
 
 | v67 | Ouverture de la saison 3 « La Grande Expédition » (cachée jusqu'à la première île) |
 | v68 | L'Île des Crayons (saison 3, île 1) : mini-jeux « Trace avec ton doigt » et « Mesure les crayons » |
 | v69 | L'Île des Squishy Dumplings (saison 3, île 2) : mini-jeux « Les paniers de dix » et « La commande du chef » |
 | v70 | L'Île des Coffres (saison 3, île 3) : mini-jeux « Le trésor raconté » et « Le code secret » |
 | v71 | Le Monde des Chatouilles (saison 3, île 4) : mini-jeux « Le chemin de la plume » et « La phrase rigolote » |
+| v75 | les souvenirs : révision espacée des questions ratées |
+| v76 | Aller plus loin : classe du profil et défi étoile |
+| v77 | une voix partout : tout texte s'écoute d'un toucher, les phrases ne se coupent plus |
 
 ---
 

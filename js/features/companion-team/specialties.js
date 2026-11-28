@@ -16,8 +16,9 @@
    - Sam, guide : une bulle avec une flèche montre la prochaine chose utile
      (mission du jour, nouvelle île, chapitre d'histoire, ami jamais aidé).
    - Zap, défis : 1 fois par jour et par île, un défi bonus un cran au-dessus
-     du niveau du jeu (plafond de l'âge), récompense doublée, sans effet sur
-     le niveau, toujours refusable.
+     du niveau du jeu (plafond de la classe ou de l'âge), récompense doublée,
+     sans effet sur le niveau, toujours refusable ; jamais sur un jeu dont la
+     porte du défi étoile est ouverte (js/features/adaptive/stars.js).
    - Tom, trésors : 1 fois par jour, après une mission réussie, des pièces ou
      un objet de l'île en plus.
    - Rose, collection : dans le Sac, l'Album et « Mon look », ce qui manque et
@@ -32,7 +33,7 @@ import { ac, currentPlayerAge, onProfileRefresh, party, race } from '../../entit
 import { availableItems, currentWorld, WORLD_ORDER, WORLDS, worldUnlocked } from '../../entities/world/index.js';
 import { emit, on, pickRandom, random } from '../../shared/lib/index.js';
 import { bindSpeakButtons, onModalOpen, playSound, setHandler, speak, switchView } from '../../shared/ui/index.js';
-import { bonusChallenge, needsPractice, todayKey } from '../adaptive/index.js';
+import { bonusChallenge, needsPractice, starOf, todayKey } from '../adaptive/index.js';
 import { markSeen } from '../bag/index.js';
 import { hintLevel, hintShowFirst, setHintPolicy } from '../hints/index.js';
 import { openDialogue, setWorld } from '../island/index.js';
@@ -169,6 +170,9 @@ setHintPolicy({
   onMission: () => {
     grisouErrors = 0;
   },
+  // une explication d'erreur s'affiche : elle seule parle (la bulle de l'équipe
+  // reprendrait la parole avant la fin des 4 secondes et couperait la phrase)
+  onExplain: () => teamSayClear(),
   // Léo : avant la première question d'un jeu en soutien, il rappelle la méthode
   onShow: (kind) => {
     if (!soloSpecialtyOn('leo') || hintLevel() > 0 || leoSession.primed[kind]) return;
@@ -184,6 +188,7 @@ function perleDecorate() {
   if (!specialtyOn('perle')) return;
   document.querySelectorAll('#modal-body .btn-speak[data-say]').forEach((b) => {
     if (b.nextElementSibling && b.nextElementSibling.classList.contains('btn-reread')) return;
+    if (b.closest('.game-choice-wrap')) return; // le nom d'un jeu : un mot, rien à relire lentement
     const r = document.createElement('button');
     r.type = 'button';
     r.className = 'btn-reread';
@@ -193,7 +198,7 @@ function perleDecorate() {
       e.stopPropagation();
       playSound('tap');
       // le sélecteur [data-say] garantit l'attribut
-      speak(/** @type {string} */ (b.dataset.say), { rate: 0.7 });
+      speak(/** @type {string} */ (b.dataset.say), { rate: 0.7, interrupt: true, demand: true });
     });
     b.insertAdjacentElement('afterend', r);
   });
@@ -310,13 +315,20 @@ function renderSamGuide() {
 
 /* ---- Zap : le défi bonus du jour ---- */
 function zapGameFor() {
-  const allowed = gameTypesForAge(currentPlayerAge());
+  const all = gameTypesForAge(currentPlayerAge());
+  // jamais un jeu dont la porte du défi étoile est ouverte : les deux défis ne se cumulent pas
+  const free = all.filter((k) => !starOf(k).open);
+  const allowed = free.length ? free : all;
   const played = allowed.filter((k) => (state.skills || {})[k] && state.skills[k].wins);
   return pickRandom(played.length ? played : allowed);
 }
 function zapOfferDue() {
   return soloSpecialtyOn('zap') && !teamDay().zap[currentWorld];
 }
+// les îles où l'offre de Zap a déjà été dite depuis le lancement
+/** @type {Set<string>} */
+const zapOfferSaid = new Set();
+const ZAP_OFFER = 'Un défi bonus ? Un cran plus difficile, et la récompense est doublée !';
 function renderZapOffer() {
   const el = document.querySelector('[data-zap-offer]');
   if (!el) return;
@@ -327,8 +339,14 @@ function renderZapOffer() {
   }
   el.hidden = false;
   el.innerHTML = `<div class="zap-offer"><span class="sg-face" aria-hidden="true">${companionSVG('zap', 'cheer')}</span>
-    <span class="sg-txt"><b>Zap</b> Un défi bonus ? Un cran plus difficile, et la récompense est doublée !</span>
+    <span class="sg-txt"><b>Zap</b> ${ZAP_OFFER}</span>
     <span class="zo-btns"><button type="button" class="btn-small" data-zap="yes">⚡ Oui !</button><button type="button" class="btn-small ghost" data-zap="no">Non merci</button></span></div>`;
+  // l'offre se dit quand l'enfant arrive sur l'île, une fois par île et par session
+  const view = document.getElementById('view-ile');
+  if (view && view.classList.contains('active') && !zapOfferSaid.has(currentWorld)) {
+    zapOfferSaid.add(currentWorld);
+    speak(ZAP_OFFER);
+  }
   setHandler(el.querySelector('[data-zap="yes"]'), 'click', () => {
     playSound('tap');
     zapStart();

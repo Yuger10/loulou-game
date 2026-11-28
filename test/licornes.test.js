@@ -495,8 +495,8 @@ function startGame(key, tier, age) {
         /Grisou/.test(eps.map((e) => e.lines.join(' ')).join(' ')),
     );
     check(
-      'la sauvegarde passe en version 12 après les migrations saison 3 et boîtes de squishies',
-      ev('SAVE_VERSION') === 12 &&
+      'la sauvegarde passe en version 14 après les migrations des saisons 2 et 3',
+      ev('SAVE_VERSION') === 14 &&
         ev('freshState().season2Done') === false &&
         ev('freshState().squishies.crates.length') === 3 &&
         json(ev('squishyFreshState().treasures')) === '[]',
@@ -523,8 +523,8 @@ function startGame(key, tier, age) {
     };
     const m = ev(`migrate(${json(old)})`);
     check(
-      "migration v8 → v12 : rien n'est perdu, le final reste à jouer",
-      m.v === 12 &&
+      "migration v8 → v14 : rien n'est perdu, les deux finales restent à jouer",
+      m.v === 14 &&
         !!m.restLog['2026-11-10'] &&
         m.coins === 30 &&
         m.missions === 300 &&

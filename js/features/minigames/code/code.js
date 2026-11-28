@@ -9,7 +9,7 @@
    relance un AUTRE cadenas. */
 import { openModal, setHandler, speak } from '../../../shared/ui/index.js';
 import { gameDiff } from '../../adaptive/index.js';
-import { registerHints, setHintQuestion } from '../../hints/index.js';
+import { registerExplain, registerHints, setHintQuestion } from '../../hints/index.js';
 import {
   flashModal,
   livesBar,
@@ -50,7 +50,11 @@ function codeRedraw(g) {
   });
   codeAll('.code-sym').forEach((el) => el.classList.toggle('used', g.wheels.includes(el.dataset.s || '')));
   const open = /** @type {HTMLButtonElement | null} */ (document.getElementById('code-open'));
-  if (open) open.disabled = g.wheels.includes('');
+  if (open) {
+    const inactive = g.wheels.includes('');
+    open.setAttribute('aria-disabled', String(inactive));
+    open.dataset.sayWhy = inactive ? 'Pose un symbole sur chaque roue pour ouvrir le cadenas.' : '';
+  }
 }
 /**
  * Un symbole se pose sur la roue choisie ; s'il était sur une autre roue, il
@@ -78,7 +82,7 @@ function codeOpen(g, btn) {
   if (g.over || g.wheels.includes('')) return;
   g.over = true;
   if (g.wheels.join() !== g.lock.code.join()) {
-    loseLife(btn, { disable: false, onRetry: () => codeShow(codeOther(g.lock)) });
+    loseLife(btn, { disable: false, onRetry: () => codeShow(codeOther(g.lock)), wrong: g.wheels.join() });
     return;
   }
   codeAll('.code-lock').forEach((el) => el.classList.add('open'));
@@ -148,3 +152,8 @@ function renderCode() {
 
 registerGame('code', renderCode);
 registerHints('code', codeHints);
+registerExplain('code', {
+  wrong() {
+    return { say: 'Compare les indices, chacun donne une règle.', fx: { glow: '.code-clue' } };
+  },
+});

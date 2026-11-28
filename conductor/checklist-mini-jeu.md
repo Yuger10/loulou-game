@@ -8,7 +8,10 @@ Remplacer `<cle>` par la clé du jeu (ex. `nesting`) et `<Jeu>` par son nom de f
 - [ ] `test/games.test.js` : le jeu est joué jusqu'à la victoire à chaque palier (ajouter son « solveur » s'il en faut un).
   - Un jeu à geste (tracer au doigt, comme `trace`) ne se clique pas : chaque élément de sa solution porte `data-pts` (les points à suivre, unités du carré) et `data-pad` (l'id du carré). `playStep` et `traceAlong` de `test/tools/gestures.js` le jouent ; `test/games.test.js` et `test/companions.test.js` passent déjà par `playStep`.
 - [ ] `test/companions.test.js` : ses indices sont vérifiés automatiquement (2 niveaux, anti-devinette, jeu gagnable après les indices).
+- [ ] `bun run test explications` : ses explications d'erreur sont vérifiées. Ajouter le jeu à `EXPLAINED` (`test/explications/listes.js`), ses lignes à une table (`test/explications/tables-phase*.js`, ou un nouveau fichier de table lu par `test/explications.test.js`), ce que le test sait de lui à `GAMES` (`test/explications/parcours.js`), sa phrase à `STRATEGIES` (`test/explications/phrases.js`) et son tirage à `FALLBACKS` (`test/explications-strategies.test.js`).
 - [ ] `test/smoke.test.js`, test « variété : les 2 jeux jamais essayés remontent en priorité » : ajouter `state.gameCounts["<cle>"]=1` à la liste. Un jeu absent de cette liste compte 0 partie, comme les deux jeux que le test attend en tête, et le fait échouer au hasard. C'est un ajout, aucune vérification n'est affaiblie.
+- [ ] `test/voix-ecrans-jeux.js` : le jeu a ses scénarios (clé `game:<cle>` et la clé `<chemin>#<fonction>` de chaque fonction qui appelle `openModal(`, dans `GAME_RENDERERS`). Sans eux, `test/voix-partout.test.js` échoue : « Écran sans passage dans la garde de la voix ».
+- [ ] Voix : un choix écrit (un mot, une heure, une fraction) porte `data-voix="choix"` et `data-say` (sa forme dite), il est alors lu après la consigne à la première question ; un mot à lire (jeu de lecture) porte `data-voix="lire"` et n'est jamais dit ; jamais `disabled` sur un bouton, sauf une réponse neutralisée en cours de jeu.
 - [ ] `bun run check` échoue pour la bonne raison.
 
 ## 2. La slice du jeu
@@ -44,6 +47,18 @@ Remplacer `<cle>` par la clé du jeu (ex. `nesting`) et `<Jeu>` par son nom de f
   - après chaque `openModal`, `setHintQuestion('<cle>', question, { choices:'.sélecteur-des-réponses' })` ; une relance passe une **nouvelle** question (indices remis à zéro) ;
   - indice 1 = la méthode, indice 2 = le début du raisonnement ; **jamais la réponse** ; une seule réponse écartée au plus, au niveau 2 et avec 4 choix ou plus (le moteur le vérifie) ;
   - `test/companions.test.js` parcourt chaque jeu inscrit : il échoue si le jeu n'a pas d'indices.
+- [ ] **Facultatif : les souvenirs** (révision espacée, v67). Un jeu dont la question tient en quelques nombres ou un mot peut la faire garder quand elle est ratée :
+  - `js/entities/review/review.js` : le type de ses paramètres (`{ g: '<cle>', … }`), ses bornes dans `cleanParams` (une sauvegarde importée n'est pas fiable) et sa clé dans `reviewKey` ;
+  - dans le jeu : `<Jeu>(p)` affiche la question de `p` quand `p && p.g === '<cle>'` (sinon elle est tirée comme d'habitude), et `registerReplay('<cle>', { item, render })` (`js/features/review`) ; `item(q)` reçoit la question donnée à `setHintQuestion`, vérifie sa forme et rend `p` ou `null` ;
+  - `test/revision.test.js` : le jeu dans les tables `EXPECTED_PARAMS`, `SHOWN`, `ANSWER` et `CHOICES` (capture, rejeu, aller-retour à chaque palier).
+  Sans ce contrat, les erreurs du jeu ne sont simplement pas gardées.
+
+- [ ] **Ses explications d'erreur** (contrat `registerExplain` de `js/features/hints/hints.js`) :
+  - à la fin du fichier, `registerExplain('<cle>', { wrong: (q, v) => ({ say, fx }) })` : `say` de 3 à 12 mots, qui dit pourquoi la réponse ne va pas, puis la bonne réponse si la question est remplacée, jamais si elle continue ; `fx` comme un indice, sans `fx.dim`, plus `fx.fill` ;
+  - au moment de l'erreur, `loseLife(el, { onRetry, wrong })` : `wrong` est la mauvaise réponse touchée ;
+  - la question suivante n'est jamais la même : `drawOther(tirage, clé, { last, fallback })` du moteur ;
+  - `right(q)` facultatif : la phrase de stratégie de l'écran de victoire (3 à 10 mots, au passé composé) ;
+  - un nouveau jeu n'est jamais exempté (`EXPLAIN_EXEMPT` de `test/explications/listes.js` ne peut que diminuer).
 
 ## 4. Brancher et vérifier
 - [ ] `js/app/main.js` : l'import de la slice du jeu (`import '../features/minigames/<cle>/index.js';`), avec les autres mini-jeux. Sans lui, le jeu n'est jamais chargé.
