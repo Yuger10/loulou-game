@@ -29,7 +29,7 @@ Deux phases, une PR chacune. La phase 1 ne montre rien à l'enfant (elle garde l
 - [x] 10 bis. (sans objet : cas 1, `EXPLAIN_MS` n'est pas exporté par le moteur sur `main` au 26/11/2026, voir le journal de décisions) Cas 2 seulement (`erreurs-expliquees` déjà livrée) : test de la ligne 14 bis (il échoue), puis branche `explainShow` dans le mode manche de `loseLife`.
 - [x] 11. Feature `review` : `maybeOfferReview()` (un seul `emit('game:before', 'souvenirs')` avant la proposition, un seul `emit('game:after')` à la fin normale ; par question, seulement `setLastGame` puis `render(p)` : table « Ce que fait le démarrage »), fenêtre `#review-offer`, déroulé de la mission, badge, écran de fin, textes de la table, `review.css` (badge). `onModalClose` arrête la mission.
 - [x] 12. `js/app/init.js` : `if (!maybeSeasonGift() && !maybeSkyOpening() && !teamOnSessionStart()) maybeOfferReview();` (en dernier, dans le `setTimeout(…, 700)` de `init.js:100-102`) ; pour l'ouverture de saison, le nom en vigueur sur `main` : `maybeSkyOpening`, ou `maybeSeasonOpening` si `saison3-ouverture` est déjà livrée. La track qui renomme met à jour cet appel. `bun run sync`.
-- [x] 13. `bun run check` vert, `bun run verify` vert ; `bun run release track "les souvenirs : révision espacée des questions ratées"` ; section du PRD (dire que l'idée vient de la recherche, pas de la joueuse).
+- [x] 13. Après merges #103 et #105, `bun run release track "les souvenirs : révision espacée des questions ratées"` attribue v75 ; `SAVE_VERSION` passe à v12 après les migrations saison 3 v10 et boîtes v11 ; section du PRD complétée. `bun run verify` passe (96 suites et holdout sauvegarde).
 
 ## Preuves
 

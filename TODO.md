@@ -161,8 +161,6 @@ Chaque mini-jeu a maintenant son propre niveau pour chaque enfant (`js/adaptive.
 | v66.14 | en multijoueur, une paire ratée ou le temps écoulé passent la main |
 | v66.15 | au rythme magique, Boumbo joue tout le rythme avant la victoire |
 | v66.16 | dessins et paliers de la saison 2 dans leurs fichiers, max-lines 800 |
-| v67 | les souvenirs : révision espacée des questions ratées |
-
 | v72 | le bilan de la semaine pour les parents |
 | v73 | Squishies : des boîtes de rangement qui restent (idée de la joueuse) |
 
@@ -171,6 +169,7 @@ Chaque mini-jeu a maintenant son propre niveau pour chaque enfant (`js/adaptive.
 | v69 | L'Île des Squishy Dumplings (saison 3, île 2) : mini-jeux « Les paniers de dix » et « La commande du chef » |
 | v70 | L'Île des Coffres (saison 3, île 3) : mini-jeux « Le trésor raconté » et « Le code secret » |
 | v71 | Le Monde des Chatouilles (saison 3, île 4) : mini-jeux « Le chemin de la plume » et « La phrase rigolote » |
+| v75 | les souvenirs : révision espacée des questions ratées |
 
 ---
 

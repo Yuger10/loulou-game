@@ -1,5 +1,5 @@
 ---
-status: faite            # livrée en v67 le 26/11/2026 ; brouillon | validée | faite ; posé à la demande d'Amrou le 26/11/2026 (« tu passes tout en validé »)
+status: faite            # livrée en v75 le 28/11/2026 après synchronisation avec main ; validée à la demande d'Amrou le 26/11/2026
 issue: 0
 size: M                  # S | M ; L se découpe (ici en deux phases, une PR chacune)
 migration: true
