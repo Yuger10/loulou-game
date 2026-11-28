@@ -195,11 +195,13 @@ const MORE_SCENARIOS = [
       ev(
         'currentProfile().pauseMin = 20; saveProfiles(); state.pauseExtra = null; state.restLog = {}; state.playTime = { [todayKey()]: 25 * 60 }; save(); maybeRest()',
       );
-      d.querySelector('[data-rest-act]').click();
+      // Une activité choisie au hasard peut parler plusieurs étapes avant le
+      // contrôle ; le yoga donne un scénario stable et couvre son introduction.
+      d.querySelector('[data-rest-act="yoga"]').click();
     },
     close: (ev) =>
       ev('currentProfile().pauseMin = 0; saveProfiles(); state.playTime = {}; state.restLog = {}; save(); restWake()'),
-    auto: [/./, /./],
+    auto: [/./, /Le yoga des animaux/],
   },
   {
     name: 'pause : « À demain ! » rouvert endormi',
