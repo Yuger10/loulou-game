@@ -1,5 +1,5 @@
 ---
-status: faite           # brouillon | validée | faite ; validée à la demande d'Amrou le 26/11/2026, livrée en v67 (une seule PR)
+status: faite           # brouillon | validée | faite ; validée à la demande d'Amrou le 26/11/2026, livrée en v76 (une seule PR)
 issue: 0
 size: M                  # S | M ; L se découpe
 migration: true

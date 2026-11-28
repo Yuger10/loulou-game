@@ -70,7 +70,7 @@ Deux phases, deux PR. Chacune est livrable seule : la phase 1 ne montre que la c
 
 ## Écarts et non vérifié
 
-- Une seule PR au lieu de deux (journal, décision 2) : la v67 livre la classe et le défi étoile ensemble.
+- Une seule PR au lieu de deux (journal, décision 2) : la v76 livre la classe et le défi étoile ensemble.
 - S4 à S6 (téléphone, ressenti de la joueuse) restent à faire par Amrou ; la vérification manuelle proposée est dans le corps de la PR.
 - Le rendu visuel du bloc d'offre, du badge et de l'étoile du choix des jeux n'a pas été regardé dans un navigateur par l'agent (jsdom seulement).
 

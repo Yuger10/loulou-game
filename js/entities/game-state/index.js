@@ -4,7 +4,12 @@
 /** @typedef {import('./state.js').GameState} GameState */
 /** @typedef {import('./state.js').Look} Look */
 /** @typedef {import('./state.js').StarRecord} StarRecord */
+/** @typedef {import('./state.js').SquishyCrate} SquishyCrate */
+/** @typedef {import('./state.js').CrateRule} CrateRule */
 export {
+  cleanSquishyCrates,
+  crateCriteria,
+  crateLabelValid,
   freshState,
   gameCount,
   hello,

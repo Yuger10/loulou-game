@@ -1,14 +1,20 @@
 /* ---------- État de la partie du joueur courant : sauvegarde, migrations, niveau ---------- */
 import { cleanName, reportUnreadable, storageWrite } from '../../shared/lib/index.js';
 import { setAudioPrefsSource } from '../../shared/ui/index.js';
-import { SQUISHY_ISLAND_SERIES } from '../squishy/index.js';
+import { dayKey, sanitizeReview } from '../review/index.js';
+import { SQ_COLORS, SQUISHIES, SQUISHY_ISLAND_SERIES, SQUISHY_SERIES } from '../squishy/index.js';
 
 const MISSIONS_PER_LEVEL = 5;
 
 const SAVE_KEY = 'lagon-magique-save';
 
+// les boîtes de rangement des squishies : 3 au départ, 8 au plus, 6 places chacune
+const CRATE_COUNT_MIN = 3;
+const CRATE_COUNT_MAX = 8;
+const CRATE_ITEMS_MAX = 6;
+
 /* ---------- État ---------- */
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 13;
 
 /* Les types de la partie : ils décrivent DEFAULT_STATE, champ par champ.
    Les tables (inventaire, amitiés…) sont indexées par un id d'objet, de
@@ -43,6 +49,8 @@ const SAVE_VERSION = 10;
  * @typedef {{ streak: number, open: boolean, miss: number, won: number, offered: string | null }} StarRecord
  */
 /** @typedef {{ date: string, min: number }} PauseExtra */
+/** La file de révision espacée (js/entities/review) : les questions ratées à reposer.
+ * @typedef {import('../review/index.js').ReviewState} ReviewState */
 /** Ce que porte l'avatar (js/features/wardrobe) : un id d'habit par emplacement, ou null.
  * @typedef {{ tete: string | null, visage: string | null, tenue: string | null, cape: string | null }} Look */
 /** La pause d'un jour (js/features/rest) : `at` est l'heure HH:MM.
@@ -50,6 +58,14 @@ const SAVE_VERSION = 10;
 /** Les compteurs du jour de l'équipe : `zap` par île, `tom` une fois.
  * @typedef {{ date: string, zap: Record<string, boolean>, tom: boolean }} TeamDay */
 /** @typedef {{ open: boolean, met: string[], mates: string[], day: TeamDay | null }} TeamState */
+/**
+ * Une boîte de rangement de la chambre : son étiquette (grammaire dans
+ * crateCriteria, null = pas encore choisie), ses squishies (un id par
+ * exemplaire, dans l'ordre de rangement), et `done` = déjà payée.
+ * @typedef {{ label: string | null, items: string[], done: boolean }} SquishyCrate
+ */
+/** Une règle d'étiquette (« les roses », « les Capybaras »).
+ * @typedef {{ type: 'color' | 'shape' | 'size' | 'series', value: string }} CrateRule */
 /**
  * La collection de squishies (détail des champs dans squishyFreshState).
  * @typedef {{
@@ -63,6 +79,7 @@ const SAVE_VERSION = 10;
  *   sorted: number,
  *   hello: boolean,
  *   treasures: string[],
+ *   crates: SquishyCrate[],
  * }} SquishyState
  */
 /**
@@ -102,11 +119,13 @@ const SAVE_VERSION = 10;
  *   charsHelped: Record<string, boolean>,
  *   squishies: SquishyState,
  *   skyIntroSeen: boolean,
+ *   expeditionIntroSeen: boolean,
  *   season2Done: boolean,
  *   decoPos: Record<string, { x: number, y: number }>,
  *   helped: { date: string, ids: Record<string, number> } | null,
  *   tipDragDeco: boolean,
  *   stars: Record<string, StarRecord>,
+ *   review: ReviewState,
  * }} GameState
  */
 /**
@@ -151,6 +170,7 @@ const DEFAULT_STATE = {
   charsHelped: {}, // personnages déjà aidés au moins une fois (Sam le guide, v52)
   squishies: squishyFreshState(), // la collection de squishies (js/features/squishies, v53)
   skyIntroSeen: false, // l'ouverture du Ciel des Rêves (saison 2, v55) déjà montrée
+  expeditionIntroSeen: false, // l'ouverture de La Grande Expédition (saison 3) déjà montrée
   season2Done: false, // le grand final de la saison 2 (Royaume Arc-en-ciel) déjà joué
   // l'île vivante (js/features/island) : ces champs étaient posés sans être ici, et
   // load() ne garde que les champs de DEFAULT_STATE : ils se perdaient au redémarrage
@@ -158,6 +178,8 @@ const DEFAULT_STATE = {
   helped: null, // personnages déjà aidés aujourd'hui (bulle ❤️) : { date, ids }
   tipDragDeco: false, // l'astuce « fais glisser tes décorations » déjà vue
   stars: {}, // le défi étoile de chaque mini-jeu : { streak, open, miss, won, offered } (js/features/adaptive/stars.js)
+  // les souvenirs (js/features/review) : questions ratées à reposer, et le jour de la dernière proposition
+  review: { items: [], offered: null },
 };
 
 /* La collection de squishies (v53) : état neuf.
@@ -172,7 +194,10 @@ const DEFAULT_STATE = {
      sorted     boîtes de rangement remplies, en tout
      hello      la chambre a déjà été annoncée (première ouverture)
      treasures  les squishies uniques (case « Trésors »), jamais dans les boîtes :
-                ✨ Grisou arc-en-ciel, donné par le grand final de la saison 2 */
+                ✨ Grisou arc-en-ciel, donné par le grand final de la saison 2
+     crates     les boîtes de rangement durables, 3 à 8 : { label, items, done }
+                (label : l'étiquette choisie ou null ; items : 0 à 6 ids de
+                SQUISHIES, un par exemplaire rangé ; done : boîte déjà payée) */
 /** @returns {SquishyState} */
 function squishyFreshState() {
   return {
@@ -186,6 +211,7 @@ function squishyFreshState() {
     sorted: 0,
     hello: false,
     treasures: [],
+    crates: Array.from({ length: CRATE_COUNT_MIN }, crateBlank),
   };
 }
 
@@ -287,6 +313,21 @@ function migrate(saved) {
     if (saved.squishies && !Array.isArray(saved.squishies.treasures)) saved.squishies.treasures = [];
   }
   if (v < 10) {
+    // la Grande Expédition (saison 3) : comme le Ciel, une partie qui a déjà son
+    // niveau d'ouverture la verra s'ouvrir au prochain lancement (une seule fois)
+    saved.expeditionIntroSeen = false;
+  }
+  if (v < 11) {
+    // les boîtes de rangement durables de la chambre à squishies : 3 boîtes vides
+    const sq = saved.squishies;
+    if (sq && typeof sq === 'object' && !Array.isArray(sq.crates))
+      sq.crates = Array.from({ length: CRATE_COUNT_MIN }, crateBlank);
+  }
+  if (v < 12) {
+    // Les souvenirs : la file de révision espacée, vide au départ.
+    if (!saved.review || typeof saved.review !== 'object') saved.review = { items: [], offered: null };
+  }
+  if (v < 13) {
     // aller plus loin : le défi étoile. Pas de rattrapage du compteur depuis le
     // suivi des jeux : le plafond de l'enfant vit dans son profil, pas ici.
     if (!saved.stars || typeof saved.stars !== 'object') saved.stars = {};
@@ -358,6 +399,108 @@ function cleanRestLog(raw) {
   }
   return out;
 }
+/* ---- les boîtes de rangement des squishies : étiquettes et nettoyage ----
+   Une étiquette est `fav` (les préférés : tout y va), une règle `type:valeur`
+   (color, shape, size ou series), ou deux règles jointes par `+`, d'un des
+   trois couples size+color, color+shape, size+shape, dans cet ordre. */
+/** @returns {SquishyCrate} */
+function crateBlank() {
+  return { label: null, items: [], done: false };
+}
+/** @type {Record<string, string[]>} les valeurs permises des règles de forme et de taille */
+const CRATE_RULE_VALUES = { shape: ['rond', 'ovale', 'carre'], size: ['petit', 'grand'] };
+const CRATE_RULE_PAIRS = ['size+color', 'color+shape', 'size+shape'];
+/** @param {object} table @param {string} k une clé de la table elle-même (pas « constructor ») */
+const crateHasKey = (table, k) => Object.prototype.hasOwnProperty.call(table, k);
+/**
+ * Une règle `type:valeur` lue, ou null si elle n'existe pas.
+ * @param {string} part
+ * @returns {CrateRule | null}
+ */
+function crateRule(part) {
+  const cut = part.indexOf(':'),
+    type = part.slice(0, cut),
+    value = part.slice(cut + 1);
+  if (type === 'color') return crateHasKey(SQ_COLORS, value) ? { type, value } : null;
+  if (type === 'series') return crateHasKey(SQUISHY_SERIES, value) ? { type, value } : null;
+  if (type === 'shape' || type === 'size') return CRATE_RULE_VALUES[type].includes(value) ? { type, value } : null;
+  return null;
+}
+/**
+ * Les règles d'une étiquette ; null pour `fav` (pas de règle) comme pour une
+ * étiquette invalide : crateLabelValid les distingue.
+ * @param {unknown} key
+ * @returns {CrateRule[] | null}
+ */
+function crateCriteria(key) {
+  if (typeof key !== 'string' || key === 'fav') return null;
+  const rules = key.split('+').map(crateRule);
+  if (rules.length > 2 || rules.some((r) => !r)) return null;
+  const list = /** @type {CrateRule[]} */ (rules); // aucune règle nulle : vérifié juste au-dessus
+  if (list.length === 2 && !CRATE_RULE_PAIRS.includes(list[0].type + '+' + list[1].type)) return null;
+  return list;
+}
+/** @param {unknown} key @returns {boolean} */
+function crateLabelValid(key) {
+  return key === 'fav' || crateCriteria(key) !== null;
+}
+/**
+ * Une boîte lue telle quelle, remise en forme : `done`, étiquette, éléments
+ * (ids du catalogue, conformes à l'étiquette, 6 au plus).
+ * @param {unknown} raw
+ * @returns {SquishyCrate}
+ */
+function cleanSquishyCrate(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return crateBlank();
+  const c = /** @type {Record<string, unknown>} */ (raw);
+  // sans étiquette valide : une boîte vide (on ne range que dans une boîte étiquetée)
+  if (!crateLabelValid(c.label)) return crateBlank();
+  const label = /** @type {string} */ (c.label);
+  const rules = crateCriteria(label);
+  /** @type {unknown[]} */
+  const list = Array.isArray(c.items) ? c.items : [];
+  /** @type {string[]} */
+  const ids = [];
+  list.forEach((x) => {
+    if (typeof x === 'string' && crateHasKey(SQUISHIES, x)) ids.push(x);
+  });
+  const items = ids
+    .filter((id) => !rules || rules.every((r) => SQUISHIES[id][r.type] === r.value))
+    .slice(0, CRATE_ITEMS_MAX);
+  return { label, items, done: c.done === true };
+}
+/**
+ * Les boîtes de rangement d'une partie importée (entrée non fiable), remises en
+ * forme : 3 à 8 boîtes, et jamais plus d'exemplaires d'un modèle que possédés
+ * moins ceux de l'étagère (les exemplaires en trop partent de la dernière boîte).
+ * @param {unknown} raw
+ * @param {unknown} owned les exemplaires possédés, lus tels quels
+ * @param {unknown} shelf l'étagère, lue telle quelle
+ * @returns {SquishyCrate[]}
+ */
+function cleanSquishyCrates(raw, owned, shelf) {
+  /** @type {unknown[]} */
+  const list = Array.isArray(raw) ? raw : [];
+  const out = list.slice(0, CRATE_COUNT_MAX).map(cleanSquishyCrate);
+  while (out.length < CRATE_COUNT_MIN) out.push(crateBlank());
+  const have = /** @type {Record<string, unknown>} */ (owned && typeof owned === 'object' ? owned : {});
+  /** @type {unknown[]} */
+  const onShelf = Array.isArray(shelf) ? shelf : [];
+  /** @type {Record<string, number>} ce qu'il reste à ranger, par modèle */
+  const left = {};
+  out.forEach((c) => {
+    // on garde les premiers exemplaires permis : ceux en trop partent donc de la fin
+    c.items = c.items.filter((id) => {
+      if (left[id] === undefined) {
+        const n = have[id];
+        const own = typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0;
+        left[id] = Math.max(0, own - onShelf.filter((x) => x === id).length);
+      }
+      return left[id]-- > 0;
+    });
+  });
+  return out;
+}
 /**
  * Le défi étoile de chaque mini-jeu, remis en forme : des compteurs, une porte
  * ouverte seulement si elle vaut `true`, une date AAAA-MM-JJ ou rien. Une entrée
@@ -385,7 +528,7 @@ function cleanStars(raw) {
 /**
  * Une partie enregistrée (texte JSON) devenue une partie jouable : migrée vers
  * la forme actuelle, réduite aux champs connus, prénom, avatar, suivi des jeux,
- * journal des pauses et défis étoile vérifiés. Lève une erreur si le JSON est illisible.
+ * journal des pauses, défis étoile et file de révision vérifiés. Lève une erreur si le JSON est illisible.
  * @param {string} raw
  * @returns {GameState}
  */
@@ -404,6 +547,12 @@ function readSave(raw) {
   st.skills = cleanSkills(st.skills);
   st.restLog = cleanRestLog(st.restLog);
   st.stars = cleanStars(st.stars);
+  // la file de révision : items vérifiés un par un (bornes, dates, 30 au plus)
+  st.review = sanitizeReview(st.review, dayKey(new Date()));
+  // les boîtes de rangement : un champ absent reste absent (holdout), la chambre le complète
+  const sq = st.squishies;
+  if (sq && typeof sq === 'object' && sq.crates !== undefined)
+    sq.crates = cleanSquishyCrates(sq.crates, sq.owned, sq.shelf);
   saveSlot.afterLoad(st);
   return st;
 }
@@ -491,6 +640,9 @@ function hello() {
 }
 
 export {
+  cleanSquishyCrates,
+  crateCriteria,
+  crateLabelValid,
   freshState,
   gameCount,
   hello,
