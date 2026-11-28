@@ -355,10 +355,8 @@ function clearActiveTimer() {
   }
 }
 
-// Insère la barre de minuteur juste après la consigne, et démarre le
-// décompte. `kind` = type de jeu (sert à lire la durée adaptée dans
-// TIMER_SECONDS) ; appelé par chaque jeu « une question = une réponse »
-// juste après son propre openModal(...).
+// Insère la barre après la consigne et démarre le décompte adapté au jeu
+// quand celui-ci a ouvert sa première question.
 /** @param {string} kind le type de mini-jeu */
 function startTimerIfNeeded(kind) {
   clearActiveTimer();
@@ -397,11 +395,8 @@ function startTimerIfNeeded(kind) {
   }, 1000);
 }
 
-// Temps écoulé : traité EXACTEMENT comme une mauvaise réponse (même
-// cœurs ❤️, même message d'encouragement), sans jamais désigner un
-// bouton fautif puisque l'enfant n'a rien cliqué de faux. Si la mission
-// n'est pas ratée, on redonne simplement un nouveau temps complet sur
-// la même question — aucune pénalité au-delà de l'essai perdu.
+// Temps écoulé : même traitement et même encouragement qu'une erreur sans
+// désigner de bouton ; si la mission continue, on redonne un temps complet.
 /** @param {string} kind le type de mini-jeu */
 function onResponseTimeout(kind) {
   showToast('⏰ Temps écoulé ! On réessaie 👀');
@@ -618,44 +613,7 @@ function onMissionWin() {
   const solo = !party.active;
   if (solo) noteStoryMission(currentWorld); // l'histoire avance (js/features/story/episodes.js)
   const { key, bonus, boost } = winGiveLoot(c);
-  const levelUp = level() > prevLevel;
-
-  playSound('win');
-  vibrate([60, 40, 120]);
-  confetti();
-  const praise = winPraise();
-  // ce que l'enfant a fait pour réussir (phrase `right` du jeu), en solo seulement
-  const how = solo ? strategyLine() : null;
-  const fact = missionFact;
-  missionFact = null;
-  // garde-robe : un objet se gagne à certains nombres de missions (js/features/wardrobe/wardrobe.js)
-  const lookWon = newlyUnlockedLookItems().map((k) => WARDROBE[k].name);
-  const cheer = progressCheer(missionProgress);
-  // l'équipe des compagnons (js/features/companion-team) : Léo dit la phrase de
-  // progrès ; Zap fête le défi bonus ; Tom rapporte le trésor du jour
-  const cheerBy = cheer ? teamCheerBy() : null;
-  const extras = teamWinExtras();
-  const starKey = lastGame;
-  const shown = winStar(star, starKey); // avant la fin du défi de Zap (règle « Offre due »)
-  endBonusChallenge();
-  endStarMission();
-  /** @type {MissionWin} */
-  const w = {
-    c,
-    it: ITEMS[key],
-    bonus,
-    boost,
-    levelUp,
-    praise,
-    how,
-    fact,
-    lookWon,
-    cheer,
-    cheerBy,
-    extras,
-    solo,
-    ...shown,
-  };
+  const { w, starKey } = prepareWin({ c, key, bonus, boost, solo, prevLevel, star });
   setTimeout(() => speak(winSpeech(w)), 300);
 
   openModal(winMarkup(w));
@@ -672,6 +630,48 @@ function onMissionWin() {
  *   cheerBy: string | null, extras: ReturnType<typeof teamWinExtras>, solo: boolean,
  *   starLine: string | null, starOffer: boolean }} MissionWin
  */
+
+/**
+ * Prépare les textes et les récompenses visuelles après l'enregistrement de la mission.
+ * @param {{ c: typeof CHARACTERS[string], key: string, bonus: string | null, boost: number,
+ *   solo: boolean, prevLevel: number, star: { on: boolean, open: boolean } }} args
+ * @returns {{ w: MissionWin, starKey: string | null }}
+ */
+function prepareWin({ c, key, bonus, boost, solo, prevLevel, star }) {
+  const levelUp = level() > prevLevel;
+  playSound('win');
+  vibrate([60, 40, 120]);
+  confetti();
+  const praise = winPraise();
+  const how = solo ? strategyLine() : null;
+  const fact = missionFact;
+  missionFact = null;
+  const lookWon = newlyUnlockedLookItems().map((k) => WARDROBE[k].name);
+  const cheer = progressCheer(missionProgress);
+  const cheerBy = cheer ? teamCheerBy() : null;
+  const extras = teamWinExtras();
+  const starKey = lastGame;
+  const shown = winStar(star, starKey);
+  endBonusChallenge();
+  endStarMission();
+  const w = {
+    c,
+    it: ITEMS[key],
+    bonus,
+    boost,
+    levelUp,
+    praise,
+    how,
+    fact,
+    lookWon,
+    cheer,
+    cheerBy,
+    extras,
+    solo,
+    ...shown,
+  };
+  return { w, starKey };
+}
 
 /**
  * Le cadeau du personnage aidé, parfois un objet rare en plus, doublé au défi bonus.
