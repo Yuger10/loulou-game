@@ -1,5 +1,5 @@
 ---
-status: faite           # brouillon | validée | faite ; validée à la demande d'Amrou le 26/11/2026 (« tu passes tout en validé »), livrée en v67
+status: faite           # brouillon | validée | faite ; validée à la demande d'Amrou le 26/11/2026 (« tu passes tout en validé »), livrée en v77
 issue: 0
 size: M
 migration: false

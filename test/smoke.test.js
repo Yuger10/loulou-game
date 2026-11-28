@@ -507,7 +507,14 @@ setTimeout(() => {
     check('erreur : la mauvaise réponse est neutralisée', faux[0].disabled === true);
     faux[0].click();
     check('erreur : impossible de recliquer la même', ev('lives') === 2);
-    if (faux[1]) faux[1].click();
+    // la 2e erreur se joue sur « diff », même île et mêmes 3 essais : sur « count », l'explication
+    // de l'erreur ferme toutes les réponses pendant 4 s, puis une autre question repart avec 3 essais
+    // (track erreurs-expliquees)
+    ev('renderDiff()');
+    const fauxDiff = [...d.querySelectorAll('.diff-item')].filter((e) => e.dataset.odd !== 'true');
+    fauxDiff[0].click();
+    check('erreur : un essai perdu (sans explication)', ev('maxLives') === 3 && ev('lives') === 2);
+    fauxDiff[1].click();
     check('2e erreur : il reste 1 essai', ev('lives') === 1);
 
     ev('currentWorld="chateau"; renderDiff()');
@@ -752,8 +759,8 @@ setTimeout(() => {
     );
     // ---- Illustrations SVG des personnages ----
     check(
-      'personnages : les 57 ids possèdent un SVG',
-      ev('Object.keys(CHARACTERS).length===57 && Object.keys(CHARACTERS).every(k=>charArtSVG(k).startsWith("<svg"))'),
+      'personnages : les 73 ids possèdent un SVG',
+      ev('Object.keys(CHARACTERS).length===73 && Object.keys(CHARACTERS).every(k=>charArtSVG(k).startsWith("<svg"))'),
     );
     check(
       'personnages : viewBox et longueur SVG valides',
@@ -843,7 +850,7 @@ setTimeout(() => {
 
     // ---- Compteur de défis joués, et variété forcée ----
     ev(
-      'state.gameCounts = {}; state.gameCounts["memory"]=1; state.gameCounts["count"]=1; state.gameCounts["diff"]=1; state.gameCounts["puzzle"]=1; state.gameCounts["sequence"]=1; state.gameCounts["simon"]=1; state.gameCounts["math"]=1; state.gameCounts["reading"]=1; state.gameCounts["determinants"]=1; state.gameCounts["volume"]=1; state.gameCounts["clock"]=1; state.gameCounts["calendar"]=1; state.gameCounts["calc"]=1; state.gameCounts["compare"]=0; state.gameCounts["shapes"]=1; state.gameCounts["planets"]=1; state.gameCounts["jigsaw"]=1; state.gameCounts["nesting"]=1; state.gameCounts["cubes"]=1; state.gameCounts["packs"]=1; state.gameCounts["shelf"]=1; state.gameCounts["share"]=1; state.gameCounts["recipe"]=1; state.gameCounts["rhythm"]=1; state.gameCounts["pitch"]=1; state.gameCounts["lifecycle"]=1; state.gameCounts["ladybugs"]=1; state.gameCounts["potions"]=1; state.gameCounts["mirror"]=1; state.gameCounts["money"]=0; openGamePicker("sirene")',
+      'state.gameCounts = {}; state.gameCounts["memory"]=1; state.gameCounts["count"]=1; state.gameCounts["diff"]=1; state.gameCounts["puzzle"]=1; state.gameCounts["sequence"]=1; state.gameCounts["simon"]=1; state.gameCounts["math"]=1; state.gameCounts["reading"]=1; state.gameCounts["determinants"]=1; state.gameCounts["volume"]=1; state.gameCounts["clock"]=1; state.gameCounts["calendar"]=1; state.gameCounts["calc"]=1; state.gameCounts["compare"]=0; state.gameCounts["shapes"]=1; state.gameCounts["planets"]=1; state.gameCounts["jigsaw"]=1; state.gameCounts["nesting"]=1; state.gameCounts["cubes"]=1; state.gameCounts["packs"]=1; state.gameCounts["shelf"]=1; state.gameCounts["share"]=1; state.gameCounts["recipe"]=1; state.gameCounts["rhythm"]=1; state.gameCounts["pitch"]=1; state.gameCounts["lifecycle"]=1; state.gameCounts["ladybugs"]=1; state.gameCounts["potions"]=1; state.gameCounts["mirror"]=1; state.gameCounts["trace"]=1; state.gameCounts["length"]=1; state.gameCounts["tens"]=1; state.gameCounts["order"]=1; state.gameCounts["problems"]=1; state.gameCounts["code"]=1; state.gameCounts["coding"]=1; state.gameCounts["sentence"]=1; state.gameCounts["money"]=0; openGamePicker("sirene")',
     );
     const leastPlayed = [...d.querySelectorAll('.game-choice:not(.surprise)')].map((b) => b.dataset.game);
     check(

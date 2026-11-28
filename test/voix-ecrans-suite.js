@@ -4,8 +4,10 @@
    joueurs. */
 
 const noop = '() => {}';
+const { REVIEW_SCENARIOS } = require('./voix-ecrans-review.js');
 
 const MORE_SCENARIOS = [
+  ...REVIEW_SCENARIOS,
   /* ---- fenêtres à en-tête ---- */
   {
     name: 'missions du jour',
