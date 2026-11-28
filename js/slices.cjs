@@ -129,6 +129,9 @@ const SLICES = [
     files: [
       'js/features/adaptive/session.js',
       'js/features/adaptive/skill-status.js',
+      'js/features/adaptive/day.js',
+      'js/features/adaptive/stars.js',
+      'js/features/adaptive/star-doors.js',
       'js/features/adaptive/skills.js',
       'js/features/adaptive/game-diff.js',
       'js/features/adaptive/adaptive.js',
@@ -217,7 +220,12 @@ const SLICES = [
   {
     id: 'minigame-engine',
     layer: 'features',
-    files: ['js/features/minigame-engine/engine.js'],
+    files: [
+      'js/features/minigame-engine/engine.js',
+      'js/features/minigame-engine/progress.js',
+      'js/features/minigame-engine/star-ui.js',
+      'js/features/minigame-engine/win-rewards.js',
+    ],
     css: [
       'js/features/minigame-engine/engine.css',
       'js/features/minigame-engine/deck-v13.css',

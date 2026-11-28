@@ -2,11 +2,11 @@
 import { CHARACTERS, charFace } from '../../entities/character/index.js';
 import { buddyReact, buddySlot, COMPANIONS, companionSVG } from '../../entities/companion/index.js';
 import { gameTypesForAge, livesFor, timerFor } from '../../entities/difficulty/index.js';
-import { hello, level, save, state, trackGamePlayed } from '../../entities/game-state/index.js';
-import { addItem, ITEMS } from '../../entities/item/index.js';
+import { hello, level, state, trackGamePlayed } from '../../entities/game-state/index.js';
+import { ITEMS } from '../../entities/item/index.js';
 import { currentPlayerAge, party, race } from '../../entities/player/index.js';
-import { availableItems, currentWorld } from '../../entities/world/index.js';
-import { emit, on, pickRandom, random } from '../../shared/lib/index.js';
+import { currentWorld } from '../../entities/world/index.js';
+import { emit, on, pickRandom } from '../../shared/lib/index.js';
 import {
   closeModal,
   confetti,
@@ -23,21 +23,23 @@ import {
 } from '../../shared/ui/index.js';
 import {
   beginBonusChallenge,
-  bonusChallenge,
+  beginStarMission,
   bonusOnNewGame,
   endBonusChallenge,
-  gameDiff,
+  endStarMission,
   inBonusChallenge,
   lastGame,
   missionProgress,
+  normalDiff,
   noteAnswerError,
+  noteStarError,
+  noteStarGood,
   pickPracticeGame,
   progressCheer,
   recordMission,
   resetMissionErrors,
   setLastGame,
 } from '../adaptive/index.js';
-import { markSeen, renderBadge } from '../bag/index.js';
 import { maybeTeamOpening, teamCheerBy, teamWinExtras } from '../companion-team/index.js';
 import { queueGain } from '../gains/index.js';
 import {
@@ -51,10 +53,20 @@ import {
 } from '../hints/index.js';
 import { checkNewIsland, currentChar, markHelped, renderLagon } from '../island/index.js';
 import { partyAfterWin, partyScore, passTurn } from '../party/index.js';
-import { questProgress } from '../quests/index.js';
+import {
+  STAR_OFFER_TEXT,
+  failTexts,
+  starBadgeRemove,
+  starMissionState,
+  starOfferHTML,
+  winBindStarOffer,
+  winStar,
+} from './star-ui.js';
 import { forgetSpokenHint, speakWrongHint } from '../screen/index.js';
 import { maybeStoryEpisode, noteStoryMission, storyProgressHTML } from '../story/index.js';
 import { newlyUnlockedLookItems, WARDROBE } from '../wardrobe/index.js';
+import { progressDots } from './progress.js';
+import { winGiveLoot, winPraise } from './win-rewards.js';
 
 /* Essais autorisés : à partir de l'île 2, les erreurs comptent.
    On évite ainsi de cliquer au hasard jusqu'à tomber juste.
@@ -67,7 +79,9 @@ let lives = Infinity,
 
 /** @param {string} kind le type de mini-jeu */
 function triesFor(kind) {
-  return livesFor(kind, gameDiff());
+  // le palier habituel, même pendant un défi étoile : le défi change la
+  // question, jamais le nombre d'essais (pas de punition)
+  return livesFor(kind, normalDiff());
 }
 
 /** @param {string} kind le type de mini-jeu */
@@ -234,6 +248,8 @@ function loseLife(target, opts = {}) {
     return false;
   }
   noteAnswerError(); // pour l'espace parents
+  // défi étoile : 2 erreurs d'affilée referment la porte, la mission continue sans badge
+  if (noteStarError()) starBadgeRemove();
   // une réponse fausse a été touchée (pas un temps écoulé), hors défi bonus : la
   // révision espacée (js/features/review, plus haut : d'où l'événement) la garde
   if (el && !inBonusChallenge()) {
@@ -339,10 +355,8 @@ function clearActiveTimer() {
   }
 }
 
-// Insère la barre de minuteur juste après la consigne, et démarre le
-// décompte. `kind` = type de jeu (sert à lire la durée adaptée dans
-// TIMER_SECONDS) ; appelé par chaque jeu « une question = une réponse »
-// juste après son propre openModal(...).
+// Insère la barre après la consigne et démarre le décompte adapté au jeu
+// quand celui-ci a ouvert sa première question.
 /** @param {string} kind le type de mini-jeu */
 function startTimerIfNeeded(kind) {
   clearActiveTimer();
@@ -351,7 +365,8 @@ function startTimerIfNeeded(kind) {
   // simple : pas de minuteur qui se superpose au passage de main.
   if (party.active) return;
   if (race.active) return;
-  const dd = gameDiff();
+  // le palier habituel : un défi étoile n'ajoute jamais de minuteur
+  const dd = normalDiff();
   // jamais de pression temporelle avant le CP (programme de maternelle)
   const age = currentPlayerAge();
   if (age && age < 6) return;
@@ -380,11 +395,8 @@ function startTimerIfNeeded(kind) {
   }, 1000);
 }
 
-// Temps écoulé : traité EXACTEMENT comme une mauvaise réponse (même
-// cœurs ❤️, même message d'encouragement), sans jamais désigner un
-// bouton fautif puisque l'enfant n'a rien cliqué de faux. Si la mission
-// n'est pas ratée, on redonne simplement un nouveau temps complet sur
-// la même question — aucune pénalité au-delà de l'essai perdu.
+// Temps écoulé : même traitement et même encouragement qu'une erreur sans
+// désigner de bouton ; si la mission continue, on redonne un temps complet.
 /** @param {string} kind le type de mini-jeu */
 function onResponseTimeout(kind) {
   showToast('⏰ Temps écoulé ! On réessaie 👀');
@@ -408,6 +420,7 @@ function flashModal(kind) {
 function stepOk(target) {
   const el = /** @type {HTMLElement | null | undefined} */ (target);
   playSound('good');
+  noteStarGood(); // défi étoile : les erreurs ne sont plus « d'affilée »
   if (hintPolicy.onGood) hintPolicy.onGood();
   buddyReact('wow', 900);
   if (!el) return;
@@ -505,6 +518,7 @@ function playGame(key) {
   // (l'espace parents répond true et montre l'écran de pause)
   if (emit('game:before', key).some(Boolean)) return;
   bonusOnNewGame();
+  beginStarMission(key); // porte ouverte : cette partie est une mission étoile
   if (hintPolicy.onMission) hintPolicy.onMission(key);
   resetMissionErrors();
   trackGamePlayed(key);
@@ -523,19 +537,13 @@ function startMinigame() {
   playGame(type);
 }
 
-/**
- * @param {number} done étapes réussies
- * @param {number} total
- */
-function progressDots(done, total) {
-  return `<div class="game-progress">${Array.from({ length: total }, (_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>`;
-}
-
 /* Mission ratée : on encourage, on ne punit pas — mais pas de récompense. */
 function onMissionFail() {
+  const star = starMissionState();
   recordMission(false);
   emit('game:after', { win: false }); // fin naturelle : la pause peut venir ensuite (js/features/rest)
   endBonusChallenge();
+  endStarMission();
   missionFact = null;
   forgetSpokenHint();
   lives = 0;
@@ -543,18 +551,15 @@ function onMissionFail() {
   const who = hello();
   playSound('wrong');
   vibrate([120, 60, 120]);
-  const msg = pickRandom([
-    `Ce n'est pas grave${who ? ' ' + who : ''} ! On réessaie ?`,
-    `Presque ! Tu vas y arriver la prochaine fois.`,
-    `Oups ! Regarde bien et réessaie 👀`,
-  ]);
-  speak(`${msg}`);
+  const { msg, back } = failTexts(star, who);
+  speak(`${msg}${back ? ' ' + back : ''}`);
 
   openModal(`
     <div class="reward-box fail-box">
       ${buddySlot('oops', 'buddy-big fail-emoji')}
-      <h2>Raté !</h2>
+      <h2>${star.open ? 'Bien essayé !' : 'Raté !'}</h2>
       <div class="speech">${msg}</div>
+      ${back ? `<div class="speech star-line">${back}</div>` : ''}
       <div class="speech" style="background:#FFF1EC;">
         ${charFace(currentChar || '')} <strong>${c.name}</strong> t'attend pour un nouvel essai !
       </div>
@@ -594,6 +599,7 @@ function winSoon(delay = WIN_DELAY) {
 }
 
 function onMissionWin() {
+  const star = starMissionState(); // avant recordMission, qui compte le défi étoile réussi
   recordMission(true); // avant le mode course, qui s'arrête plus bas
   emit('game:after', { win: true }); // fin naturelle : la pause peut venir ensuite (js/features/rest)
   forgetSpokenHint();
@@ -607,68 +613,70 @@ function onMissionWin() {
   const solo = !party.active;
   if (solo) noteStoryMission(currentWorld); // l'histoire avance (js/features/story/episodes.js)
   const { key, bonus, boost } = winGiveLoot(c);
-  const levelUp = level() > prevLevel;
-
-  playSound('win');
-  vibrate([60, 40, 120]);
-  confetti();
-  const praise = winPraise();
-  // ce que l'enfant a fait pour réussir (phrase `right` du jeu), en solo seulement
-  const how = solo ? strategyLine() : null;
-  const fact = missionFact;
-  missionFact = null;
-  // garde-robe : un objet se gagne à certains nombres de missions (js/features/wardrobe/wardrobe.js)
-  const lookWon = newlyUnlockedLookItems().map((k) => WARDROBE[k].name);
-  const cheer = progressCheer(missionProgress);
-  // l'équipe des compagnons (js/features/companion-team) : Léo dit la phrase de
-  // progrès ; Zap fête le défi bonus ; Tom rapporte le trésor du jour
-  const cheerBy = cheer ? teamCheerBy() : null;
-  const extras = teamWinExtras();
-  endBonusChallenge();
-  /** @type {MissionWin} */
-  const w = { c, it: ITEMS[key], bonus, boost, levelUp, praise, how, fact, lookWon, cheer, cheerBy, extras, solo };
+  const { w, starKey } = prepareWin({ c, key, bonus, boost, solo, prevLevel, star });
   setTimeout(() => speak(winSpeech(w)), 300);
 
   openModal(winMarkup(w));
   // l'objet gagné s'envolera jusqu'au sac quand la fenêtre se fermera
   queueGain({ items: [w.it.emoji, bonus ? ITEMS[bonus].emoji : null] });
   winBindButtons();
+  winBindStarOffer(starKey, { playGame, renderLagon });
 }
 
 /**
  * Ce que l'écran de victoire montre et dit.
  * @typedef {{ c: typeof CHARACTERS[string], it: typeof ITEMS[string], bonus: string | null, boost: number,
  *   levelUp: boolean, praise: string, how: string | null, fact: string | null, lookWon: string[], cheer: string | null,
- *   cheerBy: string | null, extras: ReturnType<typeof teamWinExtras>, solo: boolean }} MissionWin
+ *   cheerBy: string | null, extras: ReturnType<typeof teamWinExtras>, solo: boolean,
+ *   starLine: string | null, starOffer: boolean }} MissionWin
  */
+
+/**
+ * Prépare les textes et les récompenses visuelles après l'enregistrement de la mission.
+ * @param {{ c: typeof CHARACTERS[string], key: string, bonus: string | null, boost: number,
+ *   solo: boolean, prevLevel: number, star: { on: boolean, open: boolean } }} args
+ * @returns {{ w: MissionWin, starKey: string | null }}
+ */
+function prepareWin({ c, key, bonus, boost, solo, prevLevel, star }) {
+  const levelUp = level() > prevLevel;
+  playSound('win');
+  vibrate([60, 40, 120]);
+  confetti();
+  const praise = winPraise();
+  const how = solo ? strategyLine() : null;
+  const fact = missionFact;
+  missionFact = null;
+  const lookWon = newlyUnlockedLookItems().map((k) => WARDROBE[k].name);
+  const cheer = progressCheer(missionProgress);
+  const cheerBy = cheer ? teamCheerBy() : null;
+  const extras = teamWinExtras();
+  const starKey = lastGame;
+  const shown = winStar(star, starKey);
+  endBonusChallenge();
+  endStarMission();
+  const w = {
+    c,
+    it: ITEMS[key],
+    bonus,
+    boost,
+    levelUp,
+    praise,
+    how,
+    fact,
+    lookWon,
+    cheer,
+    cheerBy,
+    extras,
+    solo,
+    ...shown,
+  };
+  return { w, starKey };
+}
 
 /**
  * Le cadeau du personnage aidé, parfois un objet rare en plus, doublé au défi bonus.
  * @param {typeof CHARACTERS[string]} c
  */
-function winGiveLoot(c) {
-  const key = pickRandom(c.loot);
-  // bonus : de temps en temps un objet rare en plus
-  const bonus = random() < 0.2 ? pickRandom(availableItems()) : null;
-  // défi bonus de Zap réussi : la récompense est doublée
-  const boost = inBonusChallenge() ? 2 : 1;
-  if (boost > 1 && bonusChallenge) bonusChallenge.won = true;
-  addItem(key, boost);
-  markSeen(key);
-  if (bonus) {
-    addItem(bonus, 1);
-    markSeen(bonus);
-  }
-  state.newItems += bonus ? 2 : 1;
-  save();
-  renderBadge();
-  questProgress('win', null, 1);
-  questProgress('char', currentChar, 1);
-  questProgress('collect', key, 1);
-  if (bonus) questProgress('collect', bonus, 1);
-  return { key, bonus, boost };
-}
-
 /* Les éloges de l'écran de victoire nomment ce que l'enfant a FAIT (chercher,
    réfléchir, travailler), jamais ce qu'elle EST (forte, championne, maligne) :
    après un échec, l'éloge de la personne décourage plus que celui de l'effort
@@ -677,25 +685,13 @@ function winGiveLoot(c) {
  * @param {string} who « ␣prénom » si le prénom est connu, sinon une chaîne vide
  * @returns {string[]}
  */
-function winPraises(who) {
-  return [
-    `Bravo${who}, bien joué !`,
-    `Super${who}, tu as bien cherché !`,
-    `Génial, c'est réussi !`,
-    `Waouh${who}, tu as bien réfléchi !`,
-    `Incroyable, tu as tout trouvé !`,
-    `Tu as bien travaillé ! 💪`,
-  ].map((p) => p.replace(/ ([!?])/g, '\u00a0$1')); // espace insécable : le « ! » ne part pas seul à la ligne
-}
-function winPraise() {
-  const who = hello();
-  return pickRandom(winPraises(who ? ' ' + who : ''));
-}
-
 /** @param {MissionWin} w */
 function winSpeech(w) {
   const { levelUp, praise, how, cheer, cheerBy, extras, lookWon, fact, c, it, bonus } = w;
-  return `${levelUp ? `Niveau ${level()} ! ` : ''}${praise} ${how ? how + ' ' : ''}${cheer ? (cheerBy ? COMPANIONS[cheerBy].name + ' : ' : '') + cheer + ' ' : ''}${extras.map((x) => `${COMPANIONS[x.by].name} : ${x.text} `).join('')}${lookWon.length ? `Tu gagnes ${lookWon.join(' et ')} pour ton avatar ! ` : ''}${fact ? fact + ' ' : ''}${c.name} t'offre ${it.name}${bonus ? `, et une surprise : ${ITEMS[bonus].name}` : ''}.`;
+  // le défi étoile se dit en dernier : la phrase de la mission, ou l'offre
+  // (sans le ⭐ final, que la voix lirait « étoile » une fois de trop)
+  const starEnd = `${w.starLine ? ' ' + w.starLine.replace(/ ⭐$/, '') : ''}${w.starOffer ? ' ' + STAR_OFFER_TEXT : ''}`;
+  return `${levelUp ? `Niveau ${level()} ! ` : ''}${praise} ${how ? how + ' ' : ''}${cheer ? (cheerBy ? COMPANIONS[cheerBy].name + ' : ' : '') + cheer + ' ' : ''}${extras.map((x) => `${COMPANIONS[x.by].name} : ${x.text} `).join('')}${lookWon.length ? `Tu gagnes ${lookWon.join(' et ')} pour ton avatar ! ` : ''}${fact ? fact + ' ' : ''}${c.name} t'offre ${it.name}${bonus ? `, et une surprise : ${ITEMS[bonus].name}` : ''}.${starEnd}`;
 }
 
 /** @param {MissionWin} w */
@@ -712,6 +708,7 @@ function winMarkup(w) {
       ${cheer ? `<div class="speech progress-cheer">${cheerBy ? `<span class="cheer-face" aria-hidden="true">${companionSVG(cheerBy, 'cheer')}</span><b>${COMPANIONS[cheerBy].name}</b>` : '<span aria-hidden="true">📈</span>'} ${cheer}</div>` : ''}
       ${extras.map((x) => `<div class="speech team-extra" data-by="${x.by}"><span class="cheer-face" aria-hidden="true">${companionSVG(x.by, 'cheer')}</span><span><b>${COMPANIONS[x.by].name}</b> ${x.text}</span></div>`).join('')}
       ${fact ? `<div class="speech fun-fact"><span aria-hidden="true">💡</span> ${fact}</div>` : ''}
+      ${w.starLine ? `<div class="speech star-line">${w.starLine}</div>` : ''}
       <div class="speech reward-item" style="display:flex; align-items:center; justify-content:center; gap:10px;">
         <span class="reward-emoji" data-gain-item style="font-size:2rem;">${it.emoji}</span>
         <span>${c.name} t'offre : <strong>${it.name}</strong>${boost > 1 ? ` <b class="boost">× ${boost}</b>` : ''}</span>
@@ -725,6 +722,7 @@ function winMarkup(w) {
       </div>`
           : ''
       }
+      ${w.starOffer ? starOfferHTML() : ''}
     </div>
     <button class="btn-primary" id="btn-yay">${party.active ? 'Au joueur suivant 👉' : 'Super !'}</button>
     ${party.active ? '' : '<button class="btn-ghost" id="btn-again">Encore une mission 🎮</button>'}
@@ -766,8 +764,13 @@ onModalChange(() => {
   clearPendingRound(); // la réponse d'une manche qui attendait (les souvenirs)
   clearExplainEnd();
 });
+// La fenêtre se ferme (croix, Échap, clic à côté, « Plus tard ») : une mission
+// étoile quittée en route s'arrête là. Sans ça, son badge ⭐ réapparaîtrait sur
+// la prochaine fenêtre à en-tête (choix des jeux, espace parents) et le palier
+// lu resterait celui du défi. La porte reste ouverte : le jeu rejoué est un défi.
 onModalClose(() => {
   forgetSpokenHint();
+  endStarMission();
 });
 
 export {

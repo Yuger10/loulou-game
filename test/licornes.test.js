@@ -495,8 +495,8 @@ function startGame(key, tier, age) {
         /Grisou/.test(eps.map((e) => e.lines.join(' ')).join(' ')),
     );
     check(
-      'la sauvegarde passe en version 12 après les migrations saison 3, caisses et révision espacée',
-      ev('SAVE_VERSION') === 12 &&
+      'la sauvegarde passe en version 13 après le défi étoile',
+      ev('SAVE_VERSION') === 13 &&
         ev('freshState().season2Done') === false &&
         json(ev('squishyFreshState().treasures')) === '[]',
     );
@@ -522,8 +522,8 @@ function startGame(key, tier, age) {
     };
     const m = ev(`migrate(${json(old)})`);
     check(
-      "migration v8 → v12 : rien n'est perdu, le final reste à jouer",
-      m.v === 12 &&
+      "migration v8 → v13 : rien n'est perdu, le final reste à jouer",
+      m.v === 13 &&
         !!m.restLog['2026-11-10'] &&
         m.coins === 30 &&
         m.missions === 300 &&

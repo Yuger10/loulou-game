@@ -171,6 +171,7 @@ Chaque mini-jeu a maintenant son propre niveau pour chaque enfant (`js/adaptive.
 | v70 | L'Île des Coffres (saison 3, île 3) : mini-jeux « Le trésor raconté » et « Le code secret » |
 | v71 | Le Monde des Chatouilles (saison 3, île 4) : mini-jeux « Le chemin de la plume » et « La phrase rigolote » |
 | v75 | les souvenirs : révision espacée des questions ratées |
+| v76 | Aller plus loin : classe du profil et défi étoile |
 
 ---
 

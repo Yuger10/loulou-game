@@ -14,7 +14,7 @@ const CRATE_COUNT_MAX = 8;
 const CRATE_ITEMS_MAX = 6;
 
 /* ---------- État ---------- */
-const SAVE_VERSION = 12;
+const SAVE_VERSION = 13;
 
 /* Les types de la partie : ils décrivent DEFAULT_STATE, champ par champ.
    Les tables (inventaire, amitiés…) sont indexées par un id d'objet, de
@@ -40,6 +40,13 @@ const SAVE_VERSION = 12;
  *   atLvl?: Array<{ ok: boolean, e: number }>,
  *   support?: boolean,
  * }} SkillRecord
+ */
+/**
+ * Le défi étoile d'un mini-jeu (js/features/adaptive/stars.js) : `streak` =
+ * missions maîtrisées d'affilée au plafond du jeu, `open` = la porte du défi est
+ * ouverte, `miss` = erreurs d'affilée pendant le défi, `won` = défis réussis,
+ * `offered` = le dernier jour (AAAA-MM-JJ) où le défi a été proposé.
+ * @typedef {{ streak: number, open: boolean, miss: number, won: number, offered: string | null }} StarRecord
  */
 /** @typedef {{ date: string, min: number }} PauseExtra */
 /** La file de révision espacée (js/entities/review) : les questions ratées à reposer.
@@ -117,6 +124,7 @@ const SAVE_VERSION = 12;
  *   decoPos: Record<string, { x: number, y: number }>,
  *   helped: { date: string, ids: Record<string, number> } | null,
  *   tipDragDeco: boolean,
+ *   stars: Record<string, StarRecord>,
  *   review: ReviewState,
  * }} GameState
  */
@@ -169,6 +177,7 @@ const DEFAULT_STATE = {
   decoPos: {}, // place des décorations que l'enfant a fait glisser : { clé: { x, y } }
   helped: null, // personnages déjà aidés aujourd'hui (bulle ❤️) : { date, ids }
   tipDragDeco: false, // l'astuce « fais glisser tes décorations » déjà vue
+  stars: {}, // le défi étoile de chaque mini-jeu : { streak, open, miss, won, offered } (js/features/adaptive/stars.js)
   // les souvenirs (js/features/review) : questions ratées à reposer, et le jour de la dernière proposition
   review: { items: [], offered: null },
 };
@@ -315,9 +324,13 @@ function migrate(saved) {
       sq.crates = Array.from({ length: CRATE_COUNT_MIN }, crateBlank);
   }
   if (v < 12) {
-    // les souvenirs : la file de révision espacée, vide au départ (ce qui est
-    // déjà là, d'une sauvegarde trafiquée, est remis en forme par readSave)
+    // Les souvenirs : la file de révision espacée, vide au départ.
     if (!saved.review || typeof saved.review !== 'object') saved.review = { items: [], offered: null };
+  }
+  if (v < 13) {
+    // aller plus loin : le défi étoile. Pas de rattrapage du compteur depuis le
+    // suivi des jeux : le plafond de l'enfant vit dans son profil, pas ici.
+    if (!saved.stars || typeof saved.stars !== 'object') saved.stars = {};
   }
   saved.v = SAVE_VERSION;
   return saved;
@@ -489,9 +502,33 @@ function cleanSquishyCrates(raw, owned, shelf) {
   return out;
 }
 /**
+ * Le défi étoile de chaque mini-jeu, remis en forme : des compteurs, une porte
+ * ouverte seulement si elle vaut `true`, une date AAAA-MM-JJ ou rien. Une entrée
+ * qui n'est pas un objet est retirée ; aucun jeu absent n'est créé.
+ * @param {unknown} raw
+ * @returns {GameState['stars']}
+ */
+function cleanStars(raw) {
+  /** @type {GameState['stars']} */
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object') continue;
+    const x = /** @type {Record<string, unknown>} */ (v);
+    out[k] = {
+      streak: savedCount(x.streak),
+      open: x.open === true,
+      miss: savedCount(x.miss),
+      won: savedCount(x.won),
+      offered: typeof x.offered === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.offered) ? x.offered : null,
+    };
+  }
+  return out;
+}
+/**
  * Une partie enregistrée (texte JSON) devenue une partie jouable : migrée vers
  * la forme actuelle, réduite aux champs connus, prénom, avatar, suivi des jeux,
- * journal des pauses et file de révision vérifiés. Lève une erreur si le JSON est illisible.
+ * journal des pauses, défis étoile et file de révision vérifiés. Lève une erreur si le JSON est illisible.
  * @param {string} raw
  * @returns {GameState}
  */
@@ -509,6 +546,7 @@ function readSave(raw) {
   st.name = cleanName(st.name); // porte d'entrée : partie enregistrée ou importée
   st.skills = cleanSkills(st.skills);
   st.restLog = cleanRestLog(st.restLog);
+  st.stars = cleanStars(st.stars);
   // la file de révision : items vérifiés un par un (bornes, dates, 30 au plus)
   st.review = sanitizeReview(st.review, dayKey(new Date()));
   // les boîtes de rangement : un champ absent reste absent (holdout), la chambre le complète

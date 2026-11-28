@@ -71,4 +71,4 @@ export {
 /** @typedef {import('./difficulty-s3.js').TensRound} TensRound */
 /** @typedef {import('./difficulty-s3.js').TraceRules} TraceRules */
 export { GAME_LIST, gameTypesForAge } from './game-types.js';
-export { ageLabel, ageToDiff } from './age.js';
+export { ageLabel, ageToDiff, GRADES, gradeToDiff, playerCap } from './age.js';
