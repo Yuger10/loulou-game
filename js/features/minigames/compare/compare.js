@@ -7,6 +7,7 @@
    peut rester trivial même au palier maximal (comparer 3 et 97 ne
    demande aucune réflexion sur l'ordre de grandeur réel). */
 import { compareCloseChance, compareEqualChance, compareRange } from '../../../entities/difficulty/index.js';
+import { validParams } from '../../../entities/review/index.js';
 import { random, shuffle } from '../../../shared/lib/index.js';
 import { openModal, setHandler } from '../../../shared/ui/index.js';
 import { gameDiff } from '../../adaptive/index.js';
@@ -25,7 +26,22 @@ import {
   stepOk,
   winSoon,
 } from '../../minigame-engine/index.js';
+import { registerReplay } from '../../review/index.js';
 import { bindQuit, gameHeader } from '../../screen/index.js';
+
+/** @typedef {import('../../../entities/review/index.js').CompareParams} CompareParams */
+
+/**
+ * La question posée, sous forme rejouable (ou null si ce n'en est pas une).
+ * @param {unknown} q
+ * @returns {CompareParams | null}
+ */
+function compareItem(q) {
+  if (!q || typeof q !== 'object') return null;
+  const { a, b } = /** @type {Record<string, unknown>} */ (q);
+  const p = { g: 'compare', a, b };
+  return validParams(p) && p.g === 'compare' ? p : null;
+}
 
 /** @typedef {{ a: number, b: number, answer: string }} CompareQuestion */
 
@@ -47,9 +63,13 @@ function compareQuestion(dd) {
   return { a, b, answer: a < b ? '<' : a > b ? '>' : '=' };
 }
 
-function renderCompare() {
+/** @param {CompareParams} [p] un souvenir à rejouer ; sinon question fraîche */
+function renderCompare(p) {
   setupLives('compare');
-  const q = compareQuestion(gameDiff());
+  const q =
+    p && p.g === 'compare'
+      ? { a: p.a, b: p.b, answer: p.a < p.b ? '<' : p.a > p.b ? '>' : '=' }
+      : compareQuestion(gameDiff());
   const { a, b, answer } = q;
   const options = shuffle(['<', '>', '=']);
 
@@ -160,6 +180,7 @@ function compareExplain(q, v) {
 // inscription auprès du moteur de mini-jeux (js/features/minigame-engine)
 registerGame('compare', renderCompare);
 registerHints('compare', compareHints);
+registerReplay('compare', { item: compareItem, render: renderCompare });
 // la stratégie d'une réussite, dite sur l'écran de victoire
 /** @param {CompareQuestion} q */
 function compareStrategy(q) {

@@ -38,7 +38,8 @@ const {
     const shelf = Array(12).fill(null);
     shelf[3] = 'donut';
     const old = {
-      v: V - 1,
+      // La migration des boîtes est v11 ; la version actuelle peut avoir avancé.
+      v: 10,
       coins: 7,
       name: 'Lou',
       avatar: '👧',

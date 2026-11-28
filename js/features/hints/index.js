@@ -8,6 +8,7 @@
  * @typedef {import('./hints.js').HintProvider<Q>} HintProvider
  */
 export {
+  currentHintQuestion,
   explainClear,
   explainFor,
   explainShow,
