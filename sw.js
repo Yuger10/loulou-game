@@ -1,8 +1,4 @@
-<<<<<<< ours
 const CACHE = 'lagon-v78';
-=======
-const CACHE = 'lagon-v74';
->>>>>>> theirs
 const FILES = [
   './','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png',
   './icon-180.png','./js/shared/styles/base.css','./js/features/island/island-view.css','./js/entities/world/world-themes.css','./js/features/map/map.css','./js/features/minigames/simon/simon.css',
