@@ -224,6 +224,7 @@ const SLICES = [
     id: 'minigame-engine',
     layer: 'features',
     files: [
+      'js/features/minigame-engine/answer-errors.js',
       'js/features/minigame-engine/engine.js',
       'js/features/minigame-engine/progress.js',
       'js/features/minigame-engine/star-ui.js',

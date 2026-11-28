@@ -28,12 +28,9 @@ import {
   bonusOnNewGame,
   endBonusChallenge,
   endStarMission,
-  inBonusChallenge,
   lastGame,
   missionProgress,
   normalDiff,
-  noteAnswerError,
-  noteStarError,
   noteStarGood,
   pickPracticeGame,
   progressCheer,
@@ -43,26 +40,11 @@ import {
 } from '../adaptive/index.js';
 import { maybeTeamOpening, teamCheerBy, teamWinExtras } from '../companion-team/index.js';
 import { queueGain } from '../gains/index.js';
-import {
-  currentHintQuestion,
-  explainClear,
-  explainShow,
-  hintNudge,
-  hintPolicy,
-  setHintCountable,
-  strategyLine,
-} from '../hints/index.js';
+import { explainClear, explainShow, hintNudge, hintPolicy, setHintCountable, strategyLine } from '../hints/index.js';
+import { recordSoloMistake } from './answer-errors.js';
 import { checkNewIsland, currentChar, markHelped, renderLagon } from '../island/index.js';
 import { partyAfterWin, partyScore, passTurn } from '../party/index.js';
-import {
-  STAR_OFFER_TEXT,
-  failTexts,
-  starBadgeRemove,
-  starMissionState,
-  starOfferHTML,
-  winBindStarOffer,
-  winStar,
-} from './star-ui.js';
+import { STAR_OFFER_TEXT, failTexts, starMissionState, starOfferHTML, winBindStarOffer, winStar } from './star-ui.js';
 import { forgetSpokenHint, resetChoicesRead, speakWrongHint } from '../screen/index.js';
 import { maybeStoryEpisode, noteStoryMission, storyProgressHTML } from '../story/index.js';
 import { newlyUnlockedLookItems, WARDROBE } from '../wardrobe/index.js';
@@ -248,15 +230,7 @@ function loseLife(target, opts = {}) {
     wrongFeedback(el); // el vaut null pour une erreur sans bouton (temps écoulé, mémoire)
     return false;
   }
-  noteAnswerError(); // pour l'espace parents
-  // défi étoile : 2 erreurs d'affilée referment la porte, la mission continue sans badge
-  if (noteStarError()) starBadgeRemove();
-  // une réponse fausse a été touchée (pas un temps écoulé), hors défi bonus : la
-  // révision espacée (js/features/review, plus haut : d'où l'événement) la garde
-  if (el && !inBonusChallenge()) {
-    const { kind, q } = currentHintQuestion();
-    if (kind) emit('answer:wrong', { kind, q });
-  }
+  recordSoloMistake(el); // espace parents, défi étoile et souvenir de la question
 
   playSound('wrong');
   vibrate(90);
