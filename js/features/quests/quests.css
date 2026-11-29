@@ -35,6 +35,14 @@
 .quest .txt {
   flex: 1;
 }
+.quest-speak {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  font-size: 1rem;
+  cursor: pointer;
+}
 .quest .cnt {
   font-weight: 800;
   color: var(--lagoon-dark);

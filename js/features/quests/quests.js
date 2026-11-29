@@ -152,6 +152,7 @@ function renderQuests(target) {
       <div class="quest ${i.n >= i.goal ? 'done' : ''}">
         <span class="tick">${i.n >= i.goal ? '✅' : '⭕'}</span>
         <span class="txt">${i.label}</span>
+        <button type="button" class="quest-speak" data-quest-speak="${q.list.indexOf(i)}" aria-label="Écouter la mission : ${i.label}">🔊</button>
         <span class="cnt">${i.n}/${i.goal}</span>
       </div>`,
       )
@@ -159,6 +160,12 @@ function renderQuests(target) {
     <div class="quest-bar"><i style="width:${(done / q.list.length) * 100}%"></i></div>
     ${questsDone() && !q.claimed ? `<button class="btn-chest" id="btn-chest">🎁 Ouvrir le coffre !</button>` : ''}
   `;
+  el.querySelectorAll('.quest-speak').forEach((button) => {
+    setHandler(button, 'click', () => {
+      const quest = q.list[Number(button.dataset.questSpeak)];
+      if (quest) speak(quest.label, { demand: true, interrupt: true });
+    });
+  });
   const b = el.querySelector('#btn-chest');
   if (b) setHandler(b, 'click', openChest);
 }

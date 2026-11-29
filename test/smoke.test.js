@@ -338,6 +338,14 @@ setTimeout(() => {
       'missions du jour : la récompense du coffre est expliquée',
       d.querySelector('.quest-intro')?.textContent.includes('15 pièces, un objet et une boîte surprise'),
     );
+    const taskButton = d.querySelector('#quests-modal .quest-speak');
+    const speechCalls = ev('speakCallCount()');
+    taskButton?.click();
+    check(
+      'chaque mission a un bouton pour écouter sa consigne',
+      d.querySelectorAll('#quests-modal .quest-speak').length === 3,
+    );
+    check('le bouton demande la lecture de la mission', ev('speakCallCount()') === speechCalls + 1);
     ev('closeModal()');
     ev('renderQuests()');
     check('coffre proposé quand tout est fait', !!d.getElementById('btn-chest'));
