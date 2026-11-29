@@ -8,8 +8,8 @@ const G = 'js/features/minigames/';
 const ISLAND_FOR_TIER = { 1: 'lagon', 2: 'foret', 3: 'montagne', 4: 'chateau', 5: 'jungle', 6: 'volcan' };
 function startGame(ev, key, tier) {
   ev(`closeModal(); party.active = false; currentProfile().age = 0;
-      state.missions = 200; currentWorld = ${JSON.stringify(ISLAND_FOR_TIER[tier])};
-      state.skills = { ${key}: { wins:0, fails:0, errors:0, last:null, recent:[], lvl:${tier} } };
+      state.missions = 200; currentWorld = ${JSON.stringify(['notes', 'melody'].includes(key) ? 'concert' : ISLAND_FOR_TIER[tier])};
+      state.skills = { ${key}: { wins:0, fails:0, errors:0, last:null, recent:[], lvl:${tier}, atLvl:${key === 'problems' ? '[{}, {}]' : '[]'} } };
       playGame(${JSON.stringify(key)})`);
 }
 
@@ -50,6 +50,16 @@ const GAME_RENDERERS = {
   ladybugs: ['ladybugs/ladybugs.js#ladybugsAskCount', 'ladybugs/ladybugs.js#ladybugsAskComplete'],
   potions: ['potions/potions.js#potionsAskColor', 'potions/potions.js#potionsAskRainbow'],
   mirror: ['mirror/mirror.js#renderMirror'],
+  trace: ['trace/trace.js#renderTrace'],
+  length: ['length/length.js#renderLength'],
+  tens: ['tens/tens.js#renderTens'],
+  order: ['order/order.js#renderOrder'],
+  problems: ['problems/problems.js#pbOpen'],
+  code: ['code/code.js#codeShow'],
+  coding: ['coding/coding.js#codingShow'],
+  sentence: ['sentence/sentence.js#sentenceShow'],
+  notes: ['notes/notes.js#renderNotes'],
+  melody: ['melody/melody.js#renderMelody'],
 };
 // les jeux dont les choix écrits sont lus après la consigne (table J de la spec)
 const CHOICE_GAMES = ['clock', 'planets', 'volume', 'calendar', 'pitch', 'rhythm', 'potions', 'lifecycle', 'share'];

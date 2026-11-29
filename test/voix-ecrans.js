@@ -138,10 +138,10 @@ const SCENARIOS = [
     auto: [/^Nouvelle île débloquée, Lina!/],
   },
   {
-    name: 'ouverture du Ciel des Rêves',
-    covers: ['js/features/island/island-view.js#openSkyOpening'],
-    open: (ev) => ev(`openSkyOpening(${noop})`),
-    auto: [/un nouveau monde s'ouvre dans le ciel/i],
+    name: 'ouverture de la Grande Expédition',
+    covers: ['js/features/island/island-view.js#openSeasonOpening'],
+    open: (ev) => ev(`openSeasonOpening(3, ${noop})`),
+    auto: [/une nouvelle expédition commence/i],
   },
   {
     name: 'offrir un objet',

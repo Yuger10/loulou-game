@@ -1,0 +1,4 @@
+# Les specs Conductor sont des documents internes, pas des pages du jeu.
+# Elles contiennent des exemples JSDoc avec {{...}}, interprétés par Liquid.
+exclude:
+  - conductor/

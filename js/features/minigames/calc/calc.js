@@ -4,12 +4,14 @@
    soustraction, et à partir du palier 5, multiplication (tables de 2, 5,
    10) et expressions à 3 termes. Bornes dans js/entities/difficulty/difficulty.js (calcBounds). */
 import { CALC_MULT_TABLES, calcBounds } from '../../../entities/difficulty/index.js';
+import { validParams } from '../../../entities/review/index.js';
 import { pickRandom, random, shuffle } from '../../../shared/lib/index.js';
 import { openModal, setHandler } from '../../../shared/ui/index.js';
 import { gameDiff } from '../../adaptive/index.js';
-import { registerHints, setHintQuestion } from '../../hints/index.js';
+import { registerExplain, registerHints, setHintQuestion } from '../../hints/index.js';
 import {
   clearActiveTimer,
+  drawOther,
   flashModal,
   livesBar,
   loseLife,
@@ -21,9 +23,21 @@ import {
   stepOk,
   winSoon,
 } from '../../minigame-engine/index.js';
+import { registerReplay } from '../../review/index.js';
 import { bindQuit, gameHeader } from '../../screen/index.js';
+import { calcExplain, calcStrategy } from './explain.js';
 
-/** @param {number} dd le palier de difficulté */
+/** @typedef {import('../../../entities/review/index.js').CalcParams} CalcParams */
+/** @typedef {{ sign: string, n: number }} CalcOp une étape : '+' ou '−', et le nombre */
+/**
+ * Une multiplication (`mult`), ou un nombre de départ et une ou deux étapes (`first`, `ops`).
+ * @typedef {{ text: string, result: number, mult: { a: number, b: number }, first?: undefined, ops?: undefined }
+ *   | { text: string, result: number, first: number, ops: CalcOp[], mult?: undefined }} CalcQuestion
+ */
+
+/** @param {number} dd le palier de difficulté
+ * @returns {CalcQuestion}
+ */
 function makeCalcProblem(dd) {
   const { max, terms, allowMinus, allowMulti } = calcBounds(dd);
   const useMulti = allowMulti && random() < 0.3;
@@ -60,10 +74,97 @@ function makeCalcProblem(dd) {
   return { text, result: value, first, ops };
 }
 
-function renderCalc() {
+/**
+ * Un souvenir à rejouer (js/features/review) : le même calcul, écrit comme le jeu.
+ * @param {CalcParams} p
+ * @returns {ReturnType<typeof makeCalcProblem>}
+ */
+function calcProblemOf(p) {
+  if ('mult' in p) {
+    const { a, b } = p.mult;
+    return { text: `${a} × ${b}`, result: a * b, mult: { a, b } };
+  }
+  let value = p.first,
+    text = `${value}`;
+  const ops = [];
+  for (const o of p.ops) {
+    const sign = o.s === '+' ? '+' : '−';
+    value = o.s === '+' ? value + o.n : value - o.n;
+    text += ` ${sign} ${o.n}`;
+    ops.push({ sign, n: o.n });
+  }
+  return { text, result: value, first: p.first, ops };
+}
+/**
+ * La question posée, sous forme rejouable (ou null : hors bornes, autre forme).
+ * @param {unknown} q
+ * @returns {CalcParams | null}
+ */
+function calcItem(q) {
+  if (!q || typeof q !== 'object') return null;
+  const { mult, first, ops } = /** @type {Record<string, unknown>} */ (q);
+  /** @param {unknown} o une opération du jeu : son signe s'écrit « − », celui d'un item « - » */
+  const opOf = (o) => {
+    const { sign, n } = /** @type {Record<string, unknown>} */ (o && typeof o === 'object' ? o : {});
+    return { s: sign === '−' ? '-' : sign, n };
+  };
+  /** @type {unknown} pas encore vérifié : validParams dit si ce sont des paramètres */
+  const p = mult ? { g: 'calc', mult } : { g: 'calc', first, ops: Array.isArray(ops) ? ops.map(opOf) : null };
+  if (!validParams(p) || p.g !== 'calc') return null;
+  // recopié champ par champ : l'item ne garde rien d'autre de la question du jeu
+  return 'mult' in p
+    ? { g: 'calc', mult: { a: p.mult.a, b: p.mult.b } }
+    : { g: 'calc', first: p.first, ops: p.ops.map((o) => ({ s: o.s, n: o.n })) };
+}
+
+// la question précédente : une relance en tire toujours une AUTRE (anti-devinette)
+let calcLast = '';
+/**
+ * Après 8 tirages identiques : le dernier nombre change d'un cran, dans le palier.
+ * @param {CalcQuestion} q
+ * @param {number} max
+ * @returns {CalcQuestion}
+ */
+function calcOther(q, max) {
+  if (q.mult) {
+    const a = q.mult.a,
+      b = (q.mult.b % 10) + 1;
+    return { text: `${a} × ${b}`, result: a * b, mult: { a, b } };
+  }
+  const ops = q.ops.map((o) => ({ ...o }));
+  const last = ops[ops.length - 1];
+  // un de plus, si le résultat reste entre 0 et max ; sinon un de moins
+  const moved = q.result + (last.sign === '+' ? 1 : -1);
+  const up = moved >= 0 && moved <= max;
+  last.n += up ? 1 : -1;
+  return {
+    text: `${q.first}${ops.map((o) => ` ${o.sign} ${o.n}`).join('')}`,
+    result: up ? moved : 2 * q.result - moved,
+    first: q.first,
+    ops,
+  };
+}
+/**
+ * Un calcul, jamais le même que le précédent (clé : son texte).
+ * @param {number} dd le palier de difficulté
+ * @returns {CalcQuestion}
+ */
+function calcQuestion(dd) {
+  const { max } = calcBounds(dd);
+  const q = drawOther(
+    () => makeCalcProblem(dd),
+    (x) => x.text,
+    { last: calcLast, fallback: (x) => calcOther(x, max) },
+  );
+  calcLast = q.text;
+  return q;
+}
+
+/** @param {CalcParams} [p] un souvenir à rejouer ; sinon la question est tirée au hasard */
+function renderCalc(p) {
   setupLives('calc');
   const dd = gameDiff();
-  const problem = makeCalcProblem(dd);
+  const problem = p && p.g === 'calc' ? calcProblemOf(p) : calcQuestion(dd);
   const { text, result } = problem;
 
   const choices = new Set([result]);
@@ -102,7 +203,7 @@ function renderCalc() {
         flashModal('ok');
         winSoon();
       } else {
-        loseLife(btn, { onRetry: renderCalc });
+        loseLife(btn, { onRetry: renderCalc, wrong: Number(btn.dataset.v) });
       }
     });
   });
@@ -132,7 +233,7 @@ function calcStepHint(a, sign, n) {
   if (n >= 3) return `Pars de ${a} et ${plus ? 'avance' : 'recule'} de ${n} : ${step(1)}, ${step(2)}… Continue !`;
   return `Pars de ${a} et ${plus ? 'avance' : 'recule'} de ${n} pas.`;
 }
-/** @param {ReturnType<typeof makeCalcProblem>} q */
+/** @param {CalcQuestion} q */
 function calcHints(q) {
   if (q.mult) {
     const { a, b } = q.mult;
@@ -181,3 +282,6 @@ function calcHints(q) {
 // inscription auprès du moteur de mini-jeux (js/features/minigame-engine)
 registerGame('calc', renderCalc);
 registerHints('calc', calcHints);
+registerReplay('calc', { item: calcItem, render: renderCalc });
+// l'explication d'une erreur et la stratégie d'une réussite : ./explain.js
+registerExplain('calc', { wrong: calcExplain, right: calcStrategy });
