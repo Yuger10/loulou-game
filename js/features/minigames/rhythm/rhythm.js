@@ -34,10 +34,13 @@ const READ_END_PAUSE = 400;
 /** @typedef {'court' | 'long' | 'silence'} RhythmBeat un coup du rythme */
 /** @typedef {{ n: number, rests: number, read: boolean, replay: () => void }} RhythmQuestion */
 
+// Les libellés doivent rester dans l'extraction pour fournir leurs clips.
+// voix: phrases
+const RHYTHM_LABELS = ['Boum', 'Bouuum', 'Chut'];
 const RHYTHM_BEATS = {
-  court: { sym: '●', label: 'Boum', aria: 'un coup court', freq: 262, dur: 0.25, units: 1 },
-  long: { sym: '▬', label: 'Bouuum', aria: 'un coup long', freq: 196, dur: 0.9, units: 2 },
-  silence: { sym: '🤫', label: 'Chut', aria: 'un silence', freq: 0, dur: 0, units: 1 },
+  court: { sym: '●', label: RHYTHM_LABELS[0], aria: 'un coup court', freq: 262, dur: 0.25, units: 1 },
+  long: { sym: '▬', label: RHYTHM_LABELS[1], aria: 'un coup long', freq: 196, dur: 0.9, units: 2 },
+  silence: { sym: '🤫', label: RHYTHM_LABELS[2], aria: 'un silence', freq: 0, dur: 0, units: 1 },
 };
 const RHYTHM_UNIT = 420; // ms par temps
 

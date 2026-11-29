@@ -81,6 +81,7 @@ function bellSVG(m) {
 }
 
 /** @type {Record<PitchRound['ask'], string[]>} le titre et la consigne dite */
+// voix: phrases
 const PITCH_ASKS = {
   high: [
     'Quelle cloche sonne le plus aigu ?',

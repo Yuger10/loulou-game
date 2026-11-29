@@ -1,53 +1,22 @@
-/* ---------- Voix (Web Speech) ---------- */
+/* ---------- Voix (clips enregistrés, Web Speech en repli) ----------
+   La file de parole et Web Speech vivent ici ; le choix de la voix de
+   l'appareil dans voice-choice.js, le lecteur de clips dans voice-player.js,
+   leur cache hors ligne dans voice-cache.js. */
 import { audioPrefs, setVoiceDuck } from './sound.js';
 import { emojiWord, toSpoken } from '../lib/index.js';
 import { hasHandler, setHandler } from './handlers.js';
-
-// Choix d'une voix féminine française, la plus naturelle possible
-const VOICE_PREFS = [
-  'Audrey',
-  'Aurélie',
-  'Aurelie',
-  'Google français',
-  'Marie',
-  'Amélie',
-  'Amelie',
-  'Virginie',
-  'Hortense',
-  'Julie',
-  'Denise',
-  'Vivienne',
-  'Flo (Français (France))',
-  'Sandy (Français (France))',
-  'Shelley (Français (France))',
-  'Flo',
-  'Sandy',
-  'Shelley',
-];
-
-const VOICE_MALE = /thomas|jacques|eddy|reed|rocko|grandpa|nicolas|paul|henri|daniel|claude|yannick/i;
+import { bestFrenchVoice } from './voice-choice.js';
+import { voiceOfflineState } from './voice-cache.js';
+import { SPEECH_RATE, clipFor, clipIsBusy, playClip } from './voice-player.js';
 
 /** @type {SpeechSynthesisVoice | null} */
 let chosenVoice = null;
 
 function pickVoice() {
   if (!('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang));
-  if (!voices.length) return null;
-  /** @param {SpeechSynthesisVoice} v */
-  const score = (v) => {
-    let s = 0;
-    const i = VOICE_PREFS.findIndex((p) => v.name.toLowerCase().startsWith(p.toLowerCase()));
-    if (i >= 0) s += 1000 - i * 10;
-    if (/premium|enhanced|natural|neural|amélior/i.test(v.name)) s += 200;
-    if (/^fr-FR$/i.test(v.lang)) s += 50;
-    if (VOICE_MALE.test(v.name)) s -= 500;
-    if (/grandma|compact/i.test(v.name)) s -= 100;
-    if (v.localService) s += 5;
-    return s;
-  };
-  chosenVoice = voices.sort((a, b) => score(b) - score(a))[0];
-  return chosenVoice;
+  const best = bestFrenchVoice(window.speechSynthesis.getVoices());
+  if (best) chosenVoice = best;
+  return best;
 }
 
 /* ---------- La file de parole ----------
@@ -73,14 +42,14 @@ function speakCallCount() {
   return speakCalls;
 }
 
-// Lecteur d'une phrase (Web Speech). `done` est appelé une seule fois : à la
+// Lecteur d'une phrase par Web Speech. `done` est appelé une seule fois : à la
 // fin, à l'erreur ou à l'arrêt. Rend la fonction qui arrête la lecture.
 /**
  * @param {SpeechItem} item
  * @param {() => void} done
  * @returns {() => void}
  */
-function playItem(item, done) {
+function playSpeech(item, done) {
   let over = false;
   const finish = () => {
     if (over) return;
@@ -121,6 +90,17 @@ function playItem(item, done) {
     setVoiceDuck(false);
     done();
   };
+}
+
+// Lecteur d'une phrase : son clip s'il y en a un de jouable, sinon Web Speech.
+/**
+ * @param {SpeechItem} item
+ * @param {() => void} done
+ * @returns {() => void}
+ */
+function playItem(item, done) {
+  const clip = clipFor(item);
+  return clip ? playClip(item, clip, { done, speech: playSpeech }) : playSpeech(item, done);
 }
 
 /** @param {{ item: SpeechItem, scene: number }} entry */
@@ -215,7 +195,7 @@ function speak(text, opts = {}) {
   if (activation && activation.hasBeenActive === false) return;
   const key = toSpoken(text);
   /** @type {SpeechItem} */
-  const item = { text, key, rate: opts.rate || 0.92, demand: !!opts.demand, el: opts.el || null };
+  const item = { text, key, rate: opts.rate || SPEECH_RATE, demand: !!opts.demand, el: opts.el || null };
   const entry = { item, scene: voiceScene };
   const synth = window.speechSynthesis;
   if (opts.interrupt || (speaking && speaking.scene !== voiceScene)) {
@@ -224,7 +204,8 @@ function speak(text, opts = {}) {
     return;
   }
   // rien ne parle vraiment (ou une fin perdue) : la phrase part tout de suite
-  if (!speaking || !(synth.speaking || synth.pending)) {
+  // (un clip qui charge ou qui joue parle aussi, sans que Web Speech le sache)
+  if (!speaking || !(synth.speaking || synth.pending || clipIsBusy())) {
     forgetSpeaking();
     playNow(entry);
     return;
@@ -277,4 +258,14 @@ if ('speechSynthesis' in window) {
   setHandler(window.speechSynthesis, 'voiceschanged', pickVoice);
 }
 
-export { bindSpeakButtons, emojiWord, keepSpeech, newVoiceScene, speak, speakCallCount, speechBubble, stopSpeech };
+export {
+  bindSpeakButtons,
+  emojiWord,
+  keepSpeech,
+  newVoiceScene,
+  speak,
+  speakCallCount,
+  speechBubble,
+  stopSpeech,
+  voiceOfflineState,
+};
