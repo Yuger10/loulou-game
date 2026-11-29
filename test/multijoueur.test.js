@@ -56,10 +56,11 @@ function boot() {
     await wait(300);
     ev('startParty(["p1", "p2"]); closeModal(); currentWorld = "lagon"; renderMemory()');
     check('Nina commence', ev('profiles.current') === 'p1');
-    // la solution liste les cartes paire par paire : la 1re et la 3e ne vont pas ensemble
+    // Les mêmes émojis de plusieurs objets peuvent former un groupe de 4 :
+    // les extrémités de la liste de solutions appartiennent à deux groupes.
     const sol = ev('gameSolution.slice()');
     d.querySelector(sol[0]).click();
-    d.querySelector(sol[2]).click();
+    d.querySelector(sol[sol.length - 1]).click();
     await wait(1300);
     check('aucune erreur JS', errs.length === 0, errs.join(' | '));
     check('la main passe à Léo', ev('profiles.current') === 'p2', ev('profiles.current'));

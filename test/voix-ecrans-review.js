@@ -24,7 +24,7 @@ const REVIEW_SCENARIOS = [
     auto: [
       /J'ai un souvenir pour toi\. On joue ensemble\?/,
       /^Combien ça fait, 2 plus 3\?$/,
-      /^5$/,
+      /^5(?: étoile)?$/,
       /Bravo, ta mémoire a bien travaillé!/,
     ],
   },

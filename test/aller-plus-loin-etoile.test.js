@@ -9,8 +9,9 @@ function sauvegardeMigration(p) {
   const V = ev('SAVE_VERSION');
   const old = JSON.parse(ev('JSON.stringify(freshState())'));
   delete old.stars;
+  delete old.season3Done;
   Object.assign(old, {
-    v: V - 1,
+    v: 12,
     coins: 30,
     missions: 12,
     inventory: { cerise: 2 },
@@ -29,12 +30,13 @@ function sauvegardeMigration(p) {
   });
   const m = JSON.parse(ev(`JSON.stringify(migrate(${json(old)}))`));
   check('point 15 : la migration ajoute stars: {}', json(m.stars) === '{}', json(m.stars));
+  check('point 15 : la migration du final ajoute season3Done: false', m.season3Done === false);
   check('point 15 : la version devient SAVE_VERSION', m.v === V);
   const changed = Object.keys(old).filter((k) => k !== 'v' && json(m[k]) !== json(old[k]));
-  check('point 15 : les autres champs sont identiques', changed.length === 0, changed.join(', '));
+  check('les migrations v13 et v14 ne changent aucun champ existant', changed.length === 0, changed.join(', '));
   check(
-    'point 15 : aucun autre champ ajouté',
-    json(Object.keys(m).filter((k) => k !== 'stars')) === json(Object.keys(old)),
+    'les seuls nouveaux champs sont stars et season3Done',
+    json(Object.keys(m).filter((k) => !['stars', 'season3Done'].includes(k))) === json(Object.keys(old)),
   );
   check('une partie neuve a stars: {}', t('JSON.stringify(freshState().stars)') === '{}');
 }

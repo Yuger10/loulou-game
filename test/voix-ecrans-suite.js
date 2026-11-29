@@ -8,6 +8,30 @@ const { REVIEW_SCENARIOS } = require('./voix-ecrans-review.js');
 
 const MORE_SCENARIOS = [
   ...REVIEW_SCENARIOS,
+  {
+    name: 'scène du grand final de la saison 3',
+    covers: ['js/features/story/finale3.js#finale3Scene'],
+    open: (ev) => ev('finale3Scene({ i: 0, rewards: true, replay: false, end: () => {} })'),
+    auto: [/./],
+  },
+  {
+    name: 'trésor du grand final de la saison 3',
+    covers: ['js/features/story/finale3.js#finale3Treasure'],
+    open: (ev) => ev('finale3Treasure({ i: 3, rewards: true, replay: false, end: () => {} })'),
+    auto: [/Le xylophone d'or est à toi/],
+  },
+  {
+    name: 'fin du grand final de la saison 3',
+    covers: ['js/features/story/finale3.js#finale3Complete'],
+    open: (ev) => ev('finale3Complete({ i: 3, rewards: true, replay: false, end: () => {} })'),
+    auto: [/Bravo! Tu as trouvé le trésor de Zap/],
+  },
+  {
+    name: 'xylophone d’or',
+    covers: ['js/features/xylophone/xylo-gold.js#openGoldenXylophone'],
+    open: (ev) => ev('openGoldenXylophone()'),
+    auto: [/^C'est ton xylophone d'or\. Touche les lames, et joue ce que tu veux!$/],
+  },
   /* ---- fenêtres à en-tête ---- */
   {
     name: 'missions du jour',
@@ -171,11 +195,13 @@ const MORE_SCENARIOS = [
       ev(
         'currentProfile().pauseMin = 20; saveProfiles(); state.pauseExtra = null; state.restLog = {}; state.playTime = { [todayKey()]: 25 * 60 }; save(); maybeRest()',
       );
-      d.querySelector('[data-rest-act]').click();
+      // Une activité choisie au hasard peut parler plusieurs étapes avant le
+      // contrôle ; le yoga donne un scénario stable et couvre son introduction.
+      d.querySelector('[data-rest-act="yoga"]').click();
     },
     close: (ev) =>
       ev('currentProfile().pauseMin = 0; saveProfiles(); state.playTime = {}; state.restLog = {}; save(); restWake()'),
-    auto: [/./, /./],
+    auto: [/./, /Le yoga des animaux/],
   },
   {
     name: 'pause : « À demain ! » rouvert endormi',

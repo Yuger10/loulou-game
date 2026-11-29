@@ -22,7 +22,7 @@ async function flip(p, pair, ms) {
   for (const i of pair) p.d.querySelector(sol[i]).click();
   await wait(ms);
 }
-const mismatch = (p) => flip(p, [0, 2], 760); // deux cartes différentes : elles se retournent après 700 ms
+const mismatch = (p) => flip(p, [0, cards(p).length - 1], 760); // deux groupes d'émojis différents
 const badges = (p) => p.d.querySelectorAll('#modal-body .star-badge').length;
 
 async function paireTrouvee(p) {

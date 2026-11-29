@@ -34,8 +34,9 @@ const LEGACY_GAMES = [
   'potions',
   'mirror',
 ];
-// jamais d'explication : une erreur est le jeu lui-même (mémoire), ou la suite est déjà rejouée (Simon)
-const EXPLAIN_NEVER = ['memory', 'simon'];
+// Jamais d'explication générique : l'erreur est déjà rejouée ou audible dans le jeu.
+// Les nouvelles notes donnent leur son à l'erreur ; la mélodie repart après une erreur.
+const EXPLAIN_NEVER = ['memory', 'simon', 'notes', 'melody'];
 // en attente : cette liste ne peut que diminuer (chaque suite retire ses jeux et baisse le maximum)
 const EXPLAIN_EXEMPT = [
   'diff',
