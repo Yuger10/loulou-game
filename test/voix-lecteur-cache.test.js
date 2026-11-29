@@ -105,6 +105,7 @@ async function appareilPlein() {
 
 async function carteVoix() {
   console.log('— Lignes 27 et 28 : la carte « Voix » de l’espace parents');
+  ev("VOICE_SERVICE = ''");
   check('sans service (VOICE_SERVICE vide) : aucune carte', (await card()) === null);
   ev("VOICE_SERVICE = 'Microsoft Azure'");
   const text = await card();

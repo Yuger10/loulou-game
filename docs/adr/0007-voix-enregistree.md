@@ -1,6 +1,6 @@
 # ADR 0007 : Voix enregistrée (clips générés à l'avance, Web Speech en repli)
 
-- **Statut :** proposée (outil et lecteur en place, inertes ; elle passe à « acceptée » quand Amrou a choisi la voix à l'écoute et généré les clips)
+- **Statut :** acceptée (Azure `fr-FR-EloiseNeural`, choisi par Amrou après écoute le 29/11/2026 ; clips générés, budget respecté)
 - **Date :** 2026-11-26
 - **Décideur :** Amrou (décision 3 du brief de la saison 3, 22/11/2026 : « une voix partout et plus naturelle »)
 - **Spec :** [conductor/tracks/voix-naturelle_20261122/spec.md](../../conductor/tracks/voix-naturelle_20261122/spec.md)
@@ -23,7 +23,7 @@ La voix du jeu est celle de l'appareil (Web Speech). Amrou la trouve robotique, 
 - **Lecture** : un seul `HTMLAudioElement`, source = URL d'objet d'un `Blob` obtenu par `fetch`. Si le clip manque, tarde plus de 1 500 ms ou si le navigateur refuse de jouer, la même phrase est dite par Web Speech, à sa place dans la file de parole.
 - **Hors ligne** : cache séparé `lagon-voix` (cache d'abord), gardé d'une version à l'autre, rempli à la demande et en tâche de fond, jamais à l'installation du service worker.
 - **Garde** : `test/voix-clips.test.js` échoue si une phrase fixe n'a pas son clip à jour, si un clip est orphelin, ou si le budget (8 Mo au total, 300 Ko par clip) est dépassé.
-- **Service retenu** : à écrire ici après l'essai d'écoute (`bun run voix --essai`). Candidats : Azure (`fr-FR-DeniseNeural`, `fr-FR-EloiseNeural`, `fr-FR-Vivienne:DragonHDLatestNeural`) et Google (`fr-FR-Chirp3-HD-Aoede`, `-Leda`, `-Kore`).
+- **Service retenu** : Microsoft Azure, `fr-FR-EloiseNeural`, style vide, débit `0%`, format `audio-24khz-48kbitrate-mono-mp3`. Amrou a choisi cette voix après l'avoir écoutée dans cliamp. Le réglage initial à `-8%` dépassait le budget ; à `0%`, les clips occupent 7 635 312 octets.
 
 ## Conditions des services
 - **Droits sur les clips** : Azure, « Output Content is Customer Data. Microsoft does not own Customer's Output Content » (https://www.microsoft.com/licensing/terms/product/ForOnlineServices/all) ; Google, « Google does not assert any ownership rights in any new intellectual property created in the Generated Output » (https://cloud.google.com/terms/service-terms, section 20). Les MP3 sont commités dans le dépôt public.

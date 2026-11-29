@@ -3,7 +3,7 @@
 
 Spec : [spec.md](spec.md). Prérequis : la phase 1 de [voix-partout](../voix-partout_20261122/plan.md) est sur `main` (file de parole, `stopSpeech()`, `toSpoken()` dans `js/shared/lib/spoken.js`, lecteur interne `playItem`).
 
-> **État au 26/11/2026 :** phases 1 et 2 faites (commits `0218bc6` et `7007a27`), dans **une seule PR** en brouillon (consigne d'Amrou pour ce lancement, qui prime sur les trois PR ci-dessous). La phase 3 attend Amrou : l'essai d'écoute (1.7), le choix de la voix, puis la génération (3.3), sur son poste, avec sa clé. `bun run release track` n'est lancé qu'à la fin de la phase 3.
+> **État au 29/11/2026 :** phases 1 à 3 livrées dans **une seule PR** (#111), qui reste en brouillon jusqu'à l'essai sur les appareils de la famille (S6 à S8, S10). Amrou a choisi Eloise après l'essai Azure dans cliamp. Les clips ont été générés avec les identifiants de l'environnement local, jamais écrits dans le dépôt. La livraison v79 est attribuée.
 >
 > **Relecture du 26/11/2026 (PR 111) :** la CI était rouge sur le job « violations ajoutées » (23 fonctions ou fichiers au-dessus des seuils de qualité, 2 identifiants factices pris pour des secrets). Corrigé sans changer le comportement : `voice.js`, les outils et les tests sont découpés (décisions 16 à 19). Les trois autres points de la relecture restent vrais et attendent Amrou : voir « Écarts et non vérifié ».
 
@@ -37,7 +37,7 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 - [x] 1.4 `test/tools/voix.js` : `main({ root, env, fetch, sleep, argv, essaiDir })` exporté (politiques « Messages du script », « Écritures du script » et « Lecture de `voice-clips.js` » : acorn, jamais `import()` ; une phrase par clé distincte), `--root`, chaque ligne de la table C de la spec (états d'entrée, messages, codes), texte envoyé selon la ligne 6b, silence demandé seulement si `VOICE_UNLOCK` est vide ; services complets et à moitié posés (lignes 1 et 2), `--essai` (tables E et V, `path.join(os.tmpdir(), 'voix-essai')`, `ecoute.html`), appels Azure (table A) et Google (table G) par `fetch`, rythme Azure 3,4 s, 3 tentatives et comportement 400 (ligne 7), ligne de succès exacte (ligne 3), sorties 0, 1, 2, contrôle des octets MP3 et de la taille, écriture de `voice-clips.js` suivie d'oxfmt (D23). Le selftest appelle `main` avec un `fetch` injecté qui compte ses appels et rend 200, 400, 401, 429 selon le cas, et un `sleep` injecté qui note les pauses sans attendre ; il ne remplace jamais `globalThis.fetch`.
 - [x] 1.5 `package.json` : `"voix": "node test/tools/voix.js"` ; `node test/tools/voix.js --selftest` ajouté à la fin de `selftest`.
 - [x] 1.6 `bun run check` vert ; PR 1.
-- [ ] 1.7 👤 S2, sur le poste d'Amrou (la clé n'existe que là) : une fois la PR 1 mergée, l'agent rend la main avec la commande exacte `VOIX_AZURE_KEY=… VOIX_AZURE_REGION=… VOIX_GOOGLE_TOKEN=$(gcloud auth print-access-token) VOIX_GOOGLE_PROJECT=… bun run voix --essai` (un seul service suffit). Amrou et sa fille écoutent `ecoute.html` ; Amrou choisit la voix et, si elle est Google, tranche D18. L'agent écrit ce choix dans le journal de décisions (ligne nouvelle) avant la phase 3. Rien n'entre dans le dépôt.
+- [x] 1.7 👤 S2 : Amrou a écouté les essais Azure dans cliamp et choisi `fr-FR-EloiseNeural`. Le choix est inscrit au journal.
 
 ### Phase 2 : le lecteur et le hors ligne, sans clip (PR 2, `bun run release patch "lecteur de clips de voix"`)
 
@@ -53,13 +53,13 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 
 ### Phase 3 : la belle voix (PR 3, livrée par `bun run release track "une voix plus naturelle"`)
 
-- [ ] 3.1 Test d'abord : ajouter `voix/voix.json` (3.2) fait passer `test/voix-clips.test.js` (écrit en 2.4) en mode complet ; il échoue alors tant que les clips ne sont pas générés, en imprimant pour chaque manque `fichier:ligne`, la phrase et « lance bun run voix ».
-- [ ] 3.2 `voix/voix.json` selon le choix de 1.7 ; marqueurs `// voix: phrases` sur `WRONG_HINTS`, `HINT_CHEERS`, `PROGRESS_CHEERS` et sur les tables de répliques fixes repérées par la couverture (S9).
-- [ ] 3.3 👤 Génération, sur le poste d'Amrou : l'agent s'arrête après 3.2 (commit local de `voix/voix.json` et des marqueurs, pas de push ni de PR) et rend la main avec la commande exacte `VOIX_AZURE_KEY=… VOIX_AZURE_REGION=… bun run voix` (ou `VOIX_GOOGLE_TOKEN=$(gcloud auth print-access-token) VOIX_GOOGLE_PROJECT=… bun run voix`). Entre-temps, `bun run check` échoue sur `test/voix-clips.test.js` (phrases sans clip) : c'est attendu, rien n'est poussé. Amrou lance la commande ; les clips et `voice-clips.js` apparaissent dans l'arbre de travail. L'agent reprend : `bun run check` vert, ligne de succès copiée dans la PR (budget 8 Mo), commit des clips et de la table, puis 3.4 et suivantes.
-- [ ] 3.4 Couverture : la garde de voix-partout imprime « clips : N phrases dites sur M ont un clip (X %) » (S9) ; le chiffre va dans la PR.
-- [ ] 3.5 ADR 0007 passé à « Acceptée » avec le service et la voix retenus.
-- [ ] 3.6 Docs : `AGENTS.md` (commande `bun run voix`, règle « une phrase fixe ajoutée livre son clip »), `conductor/checklist-mini-jeu.md` (consignes et indices fixes : `bun run voix` avant la PR), section du PRD.
-- [ ] 3.7 `bun run check` et `bun run verify` verts ; PR 3.
+- [x] 3.1 La garde passe en mode complet avec la configuration ; les cas de table vide et de clips absents restent vérifiés dans le banc.
+- [x] 3.2 `voix/voix.json` retient Azure `fr-FR-EloiseNeural`, style vide, débit `0%`, format MP3 mono 24 kHz/48 kbit/s. Les trois tables communes ont leurs marqueurs ; l'extraction R1 à R5 couvre les autres littéraux dits.
+- [x] 3.3 Les 369 clips distincts et `voice-clips.js` ont été générés par Azure. Taille : 7 635 312 octets, sous le plafond strict de 8 000 000. Le premier essai à `-8%` dépassait le budget (8 237 376 octets) ; les clips ont été régénérés à `0%`.
+- [x] 3.4 `bun run test voix-partout` passe. Un passage direct de la garde a relevé 26 phrases enregistrées sur 173 entendues (15 %) ; les textes variables restent sur Web Speech.
+- [x] 3.5 ADR 0007 acceptée avec le service et la voix retenus.
+- [x] 3.6 `AGENTS.md`, `conductor/checklist-mini-jeu.md` et cette section du PRD documentent la livraison des clips.
+- [x] 3.7 `bun run check` et `bun run verify` passent ; 131 suites et les tests holdout sont verts.
 - [ ] 3.8 👤 S6, S7, S8, S10 sur les appareils de la famille, après le merge ordonné par Amrou.
 
 ## Preuves
@@ -67,12 +67,12 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 | Ligne du smoke test | Résultat | Niveau | Preuve |
 |---|---|---|---|
 | S1 | fait (26/11/2026) | test-verified | `bun run voix --selftest` : rouge avec `main` vide (exit 1), puis « ✅ voix : selftest, 119 cas » (exit 0) |
-| S2 | à faire | runtime-verified | choix d'Amrou noté dans le journal |
-| S3 | fait en partie | test-verified | `bun run test voix-clips` (exit 0, 33 vérifications) : mode « table vide » sur le dépôt, et chaque écart des lignes 10 à 13 prouvé sur une racine d'exemple avec des clips factices ; le mode complet sur le dépôt attend la génération (3.3) |
+| S2 | fait (29/11/2026) | runtime-verified | Amrou a choisi Eloise après écoute dans cliamp |
+| S3 | fait (29/11/2026) | test-verified | `bun run test voix-clips` : 369 phrases et 369 clips valides, chaque écart prouvé sur une racine temporaire |
 | S4 | fait (26/11/2026) | test-verified | `bun run test voix-lecteur` : rouge avant le lecteur (`ReferenceError: voiceOfflineState is not defined`), puis 76 vérifications vertes (exit 0) ; depuis la relecture, trois suites (`voix-lecteur`, `voix-lecteur-repli`, `voix-lecteur-cache`) : 34, 22 et 22 vérifications, les mêmes 76 et une vérification « aucune erreur » par suite |
 | S5 | fait (26/11/2026) | test-verified | `bun run test update` : 8 vérifications rouges avant `sync.js`, puis 37 vertes (exit 0) ; le texte de `sw.js` et son comportement dans un bac à sable (cache d'abord, `activate` garde `lagon-voix`). Depuis la relecture, ces vérifications vivent dans `test/tools/sw-voice-checks.js`, appelé par `test/update.test.js` (toujours 37) |
-| S6 à S8, S10 | à faire | runtime-verified | compte rendu d'Amrou |
-| S9 | à refaire après 3.3 | test-verified | la ligne « clips : N phrases dites sur M ont un clip » est imprimée (0 % tant que la table est vide) |
+| S6 à S8, S10 | à faire | runtime-verified | essai réel sur les appareils de la famille, par Amrou |
+| S9 | fait (29/11/2026) | test-verified | un passage direct a relevé 26/173 phrases entendues avec un clip (15 %) ; les quatre fragments de `bun run test voix-partout` passent |
 
 ## Journal de décisions
 
@@ -97,12 +97,13 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 | 17 | Les outils sont découpés : `voix-service.js` (requêtes et reprises), `voix-essai.js` (essai d'écoute), `voix-garde.js` (`auditClips`), `voix-banc.js` et `voix-selftest-generation.js`, `-service.js`, `-essai.js` (banc et cas du selftest) | agent (relecture) | mêmes seuils ; aucun cas retiré | `bun run voix --selftest` : 119 cas avant et après | gardée |
 | 18 | Les identifiants factices du selftest s'appellent `cle-factice` et `jeton-factice`, écrits une seule fois (`FAKE_KEY`, `FAKE_TOKEN` dans `voix-banc.js`) | agent (relecture) | gitleaks prenait `jeton-secret-5678` pour une clé ; renommer plutôt que déclarer une exception dans `.gitleaksignore` | `new-violations` secrets : 2 ajoutées, puis 0 | gardée |
 | 19 | Les tests du lecteur sont trois suites sur un banc commun (`test/tools/voice-bench.js`) ; la règle des voix du service worker est vérifiée par `test/tools/sw-voice-checks.js`, dans le processus de `test/update.test.js` | agent (relecture) | mêmes seuils ; une suite à part réécrirait `sw.js` en même temps que `update` (deux suites en parallèle) | 78 et 37 vérifications ; une faute glissée dans le lecteur fait encore échouer les suites | écart avec le plan 2.3 (« dans `test/update.test.js` ») : le fichier appelle le module |
+| 20 | Azure `fr-FR-EloiseNeural`, débit `0%` | Amrou (voix), agent (débit) | Eloise est le choix d'Amrou ; `-8%` dépassait le budget, `0%` garde le débit naturel et respecte la limite | écoute cliamp ; génération Azure ; garde à 7 635 312 octets | retenue |
 
 ## Écarts et non vérifié
 
 - **Écart (26/11/2026) : une PR au lieu de trois.** Consigne d'Amrou pour ce lancement. Les livraisons `release patch` des phases 1 et 2 n'ont pas lieu ; `release track` attend la fin de la phase 3.
 - **Relecture du 26/11/2026, points qui restent ouverts :** (1) la track n'est pas terminée, la phase 3 attend la clé et le choix de la voix ; (2) la livraison (`bun run release track`, section du PRD, ADR 0007 « Acceptée », `AGENTS.md`, checklist) se fait à la fin de la phase 3, pas avant : la version 67 dans `version.js` est celle de voix-partout ; (4) la PR est empilée sur voix-partout (PR 109), qui doit être mergée d'abord. La PR reste en brouillon.
-- **Bloqué sur Amrou :** 1.7 (essai d'écoute et choix de la voix), 3.2 (`voix/voix.json`), 3.3 (génération). L'agent n'a aucun identifiant et n'a appelé aucun service : aucun fichier audio réel n'existe dans le dépôt.
+- **En attente d'Amrou :** S6 à S8 et S10 sur les appareils de la famille ; la PR reste en brouillon jusque-là.
 - Non vérifié : tout ce qui touche un vrai navigateur (S6 à S8, S10). Le lecteur n'est prouvé que dans jsdom avec un faux `Audio`.
 - Non vérifié : que les voix Chirp 3 HD de Google acceptent le SSML du silence (`<break time="200ms"/>`) ; si Google le refuse, `bun run voix` sort avec 1 et le dit (décision 7).
 

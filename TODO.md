@@ -174,6 +174,8 @@ Chaque mini-jeu a maintenant son propre niveau pour chaque enfant (`js/adaptive.
 | v75 | les souvenirs : révision espacée des questions ratées |
 | v76 | Aller plus loin : classe du profil et défi étoile |
 | v77 | une voix partout : tout texte s'écoute d'un toucher, les phrases ne se coupent plus |
+| v78 | L'Île du Grand Concert : mini-jeux musicaux et xylophone d'or |
+| v79 | une voix plus naturelle |
 
 ---
 

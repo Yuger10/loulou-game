@@ -10,10 +10,14 @@ const { check, speak, V, said, touch, played, audio, state, fresh, duck, ev, d, 
 
 async function inerteSansClip() {
   console.log('— Lecteur inerte : sans clip, rien ne change');
+  ev('setVoiceClips')({}, '');
+  // La table réelle de phase 3 a déjà créé son élément de sonde au chargement.
+  // On mesure ici les effets après avoir remplacé cette table par une table vide.
+  touched.audios = 0;
   await wait(400); // plus que les 5 s (accélérées) du téléchargement de fond
   touch();
   speak('Bonjour.');
-  check('aucun élément audio créé', touched.audios === 0, touched.audios);
+  check('aucun nouvel élément audio créé', touched.audios === 0, touched.audios);
   check('aucun fetch', touched.fetches === 0, touched.fetches);
   check('caches jamais touché', touched.caches === 0, touched.caches);
   check('speak() parle par Web Speech, comme avant', said() === 'Bonjour.', said());

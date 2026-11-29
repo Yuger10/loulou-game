@@ -1,0 +1,7 @@
+{
+  "service": "azure",
+  "voice": "fr-FR-EloiseNeural",
+  "style": "",
+  "rate": "0%",
+  "format": "audio-24khz-48kbitrate-mono-mp3"
+}

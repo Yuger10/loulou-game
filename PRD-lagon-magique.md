@@ -1908,3 +1908,9 @@ Track `erreurs-expliquees_20261122`, livrée en une seule PR (consigne d'Amrou d
   - **Sauvegarde : `SAVE_VERSION` 14.** Nouveau champ `state.season3Done` (le xylophone d'or est gagné si et seulement s'il est vrai), posé à `false` par `migrate()` pour une partie plus ancienne, après les migrations v12 et v13 de révision et du défi étoile, et lu partout par `!!` (une sauvegarde importée peut porter autre chose qu'un booléen).
   - Tests : douze suites `test/concert-*.test.js` écrites avant le code (harnais `test/tools/concert.js`, qui espionne `playNote`) ; les deux jeux sont joués à chaque palier par `test/games.test.js` (contrôles indépendants `notes` et `melody`, qui relisent la réponse sur le dessin) et `test/companions.test.js`. Compteurs figés mis à jour par ajout : 77 personnages, 14 séries, 84 squishies.
 - Cache `lagon-v78`.
+
+# v79 : une voix plus naturelle
+
+- **Ce que voit l'enfant :** les phrases fixes du jeu sont dites par Eloise, une voix neuronale française identique sur tous les appareils. Les phrases avec un prénom ou un nombre gardent la voix de l'appareil. La voix choisie est signalée dans l'espace parents.
+- **Pour le code :** `js/shared/ui/voice-clips.js` référence 369 clips MP3 dans `voix/` (7 635 312 octets, budget 8 Mo), générés par Azure `fr-FR-EloiseNeural` au débit `0%`. Le cache `lagon-voix` télécharge les clips en fond et les garde hors ligne ; Web Speech reste le repli si le clip ne peut pas être lu. `test/voix-clips.test.js` impose un clip par phrase fixe et le budget. `bun run voix` régénère les clips avec les identifiants locaux, jamais stockés dans le dépôt. Track Conductor `voix-naturelle_20261122`, PR #111.
+- Cache `lagon-v79`.
