@@ -2,7 +2,8 @@
    (lignes 3 à 9 de la spec voix-naturelle, tables A, G et C ; banc : test/tools/voix-banc.js) */
 const fs = require('fs');
 const path = require('path');
-const { extractPhrases, clipHash } = require('./voix-phrases.js');
+const { extractPhrases, clipHash, readClipsTable } = require('./voix-phrases.js');
+const { clipsSource } = require('./voix.js');
 const B = require('./voix-banc.js');
 const { AZURE, CLIPS_FILE, ENV_GOOGLE, FAKE_KEY, FAKE_TOKEN, GOOGLE, K1, K2, MP3, TWO, last, mp3s, table } = B;
 
@@ -180,6 +181,20 @@ async function casGeneration(t) {
   await casRelances(t, first);
 }
 
+function casGrandeTable(t) {
+  const clips = Object.fromEntries(
+    Array.from({ length: 369 }, (_, i) => [
+      `phrase fixe ${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`,
+      '0123456789ab',
+    ]),
+  );
+  const source = clipsSource('Microsoft Azure', 'data:audio/mpeg;base64,AAAA', clips);
+  const parsed = readClipsTable(source);
+  t.expect('une grande table garde moins de 300 lignes', source.split('\n').length < 300, true);
+  t.expect('une grande table générée reste lisible sans import', Object.keys(parsed.clips).length, 369);
+  t.expect('une grande table garde le format et les empreintes', parsed.clips['phrase fixe aa'], '0123456789ab');
+}
+
 /* ----- XML : & < > " échappés ----- */
 async function casXml(t) {
   const root = t.makeRoot('speak(\'Sel & poivre : dis "oui".\');\n', AZURE);
@@ -229,4 +244,4 @@ async function casRoot(t) {
   t.expect('--root : une autre racine', [r.code, mp3s(root).length], [0, 2]);
 }
 
-module.exports = [casExtraction, casEmpreinte, casGeneration, casXml, casGoogle, casRoot];
+module.exports = [casExtraction, casEmpreinte, casGeneration, casGrandeTable, casXml, casGoogle, casRoot];

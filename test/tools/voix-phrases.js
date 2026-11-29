@@ -211,7 +211,35 @@ const TABLE_FIELDS = { VOICE_SERVICE: 'service', VOICE_UNLOCK: 'unlock', VOICE_C
 const stringLiteral = (node) => (node && node.type === 'Literal' && typeof node.value === 'string' ? node.value : null);
 
 // les entrées de VOICE_CLIPS, ou null si ce n'est pas un objet de chaînes
+function parsedClipEntries(init) {
+  if (
+    init &&
+    init.type === 'CallExpression' &&
+    init.callee.type === 'MemberExpression' &&
+    !init.callee.computed &&
+    init.callee.object.type === 'Identifier' &&
+    init.callee.object.name === 'JSON' &&
+    init.callee.property.type === 'Identifier' &&
+    init.callee.property.name === 'parse' &&
+    init.arguments.length === 1
+  ) {
+    const raw = stringLiteral(init.arguments[0]);
+    if (raw == null) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      if (Object.values(parsed).some((value) => typeof value !== 'string')) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function clipEntries(init) {
+  const compact = parsedClipEntries(init);
+  if (compact) return compact;
   if (!init || init.type !== 'ObjectExpression') return null;
   const clips = {};
   for (const p of init.properties) {

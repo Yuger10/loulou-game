@@ -46,9 +46,15 @@ const UNLOCK_MAX = 8000; // caractères de VOICE_UNLOCK (ligne 12)
 
 function clipsSource(service, unlock, clips) {
   const keys = Object.keys(clips).sort((a, b) => a.localeCompare(b, 'fr'));
-  const body = keys.length
-    ? '{\n' + keys.map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(clips[k])},`).join('\n') + '\n}'
-    : '{}';
+  const entries = Object.fromEntries(keys.map((k) => [k, clips[k]]));
+  // La CI limite les fichiers source à 300 lignes : une grande table reste
+  // une donnée JSON statique, lue par acorn puis JSON.parse, pas un import exécuté.
+  const body =
+    keys.length > 250
+      ? `JSON.parse(${JSON.stringify(JSON.stringify(entries))})`
+      : keys.length
+        ? '{\n' + keys.map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(clips[k])},`).join('\n') + '\n}'
+        : '{}';
   return [
     '/* Généré par bun run voix (test/tools/voix.js) : ne pas modifier à la main. */',
     '/** @type {string} */',
@@ -212,7 +218,7 @@ async function main({ root, env, fetch, sleep, argv, essaiDir, log = console.log
   return argv.includes('--essai') ? essai(io) : generate(io);
 }
 
-module.exports = { main };
+module.exports = { clipsSource, main };
 
 // seul endroit qui lit l'environnement et le vrai réseau
 if (require.main === module) {
