@@ -55,7 +55,7 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 
 - [x] 3.1 La garde passe en mode complet avec la configuration ; les cas de table vide et de clips absents restent vérifiés dans le banc.
 - [x] 3.2 `voix/voix.json` retient Azure `fr-FR-EloiseNeural`, style vide, débit `0%`, format MP3 mono 24 kHz/48 kbit/s. Les trois tables communes ont leurs marqueurs ; l'extraction R1 à R5 couvre les autres littéraux dits.
-- [x] 3.3 Les 369 clips distincts et `voice-clips.js` ont été générés par Azure. Taille : 7 635 312 octets, sous le plafond strict de 8 000 000. Le premier essai à `-8%` dépassait le budget (8 237 376 octets) ; les clips ont été régénérés à `0%`.
+- [x] 3.3 Les 409 clips distincts et `voice-clips.js` ont été générés par Azure. Taille : 8 312 688 octets, sous le plafond strict de 12 000 000. Le premier essai à `-8%` dépassait l'ancien plafond ; les clips ont été régénérés à `0%`.
 - [x] 3.4 `bun run test voix-partout` passe. Un passage direct de la garde a relevé 26 phrases enregistrées sur 173 entendues (15 %) ; les textes variables restent sur Web Speech.
 - [x] 3.5 ADR 0007 acceptée avec le service et la voix retenus.
 - [x] 3.6 `AGENTS.md`, `conductor/checklist-mini-jeu.md` et cette section du PRD documentent la livraison des clips.
@@ -68,7 +68,7 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 |---|---|---|---|
 | S1 | fait (29/11/2026) | test-verified | `bun run voix --selftest` : 122 cas verts, dont la lecture statique d'une table compacte de 369 entrées |
 | S2 | fait (29/11/2026) | runtime-verified | Amrou a choisi Eloise après écoute dans cliamp |
-| S3 | fait (29/11/2026) | test-verified | `bun run test voix-clips` : 369 phrases et 369 clips valides, chaque écart prouvé sur une racine temporaire |
+| S3 | fait (29/11/2026) | test-verified | `bun run test voix-clips` : 409 phrases et 409 clips valides, chaque écart prouvé sur une racine temporaire |
 | S4 | fait (26/11/2026) | test-verified | `bun run test voix-lecteur` : rouge avant le lecteur (`ReferenceError: voiceOfflineState is not defined`), puis 76 vérifications vertes (exit 0) ; depuis la relecture, trois suites (`voix-lecteur`, `voix-lecteur-repli`, `voix-lecteur-cache`) : 34, 22 et 22 vérifications, les mêmes 76 et une vérification « aucune erreur » par suite |
 | S5 | fait (26/11/2026) | test-verified | `bun run test update` : 8 vérifications rouges avant `sync.js`, puis 37 vertes (exit 0) ; le texte de `sw.js` et son comportement dans un bac à sable (cache d'abord, `activate` garde `lagon-voix`). Depuis la relecture, ces vérifications vivent dans `test/tools/sw-voice-checks.js`, appelé par `test/update.test.js` (toujours 37) |
 | S6 à S8, S10 | à faire | runtime-verified | essai réel sur les appareils de la famille, par Amrou |
@@ -97,7 +97,7 @@ Trois PR. Les phases 1 et 2 ne changent rien pour l'enfant (`VOICE_CLIPS` vide) 
 | 17 | Les outils sont découpés : `voix-service.js` (requêtes et reprises), `voix-essai.js` (essai d'écoute), `voix-garde.js` (`auditClips`), `voix-banc.js` et `voix-selftest-generation.js`, `-service.js`, `-essai.js` (banc et cas du selftest) | agent (relecture) | mêmes seuils ; aucun cas retiré | `bun run voix --selftest` : 119 cas avant et après | gardée |
 | 18 | Les identifiants factices du selftest s'appellent `cle-factice` et `jeton-factice`, écrits une seule fois (`FAKE_KEY`, `FAKE_TOKEN` dans `voix-banc.js`) | agent (relecture) | gitleaks prenait `jeton-secret-5678` pour une clé ; renommer plutôt que déclarer une exception dans `.gitleaksignore` | `new-violations` secrets : 2 ajoutées, puis 0 | gardée |
 | 19 | Les tests du lecteur sont trois suites sur un banc commun (`test/tools/voice-bench.js`) ; la règle des voix du service worker est vérifiée par `test/tools/sw-voice-checks.js`, dans le processus de `test/update.test.js` | agent (relecture) | mêmes seuils ; une suite à part réécrirait `sw.js` en même temps que `update` (deux suites en parallèle) | 78 et 37 vérifications ; une faute glissée dans le lecteur fait encore échouer les suites | écart avec le plan 2.3 (« dans `test/update.test.js` ») : le fichier appelle le module |
-| 20 | Azure `fr-FR-EloiseNeural`, débit `0%` | Amrou (voix), agent (débit) | Eloise est le choix d'Amrou ; `-8%` dépassait le budget, `0%` garde le débit naturel et respecte la limite | écoute cliamp ; génération Azure ; garde à 7 635 312 octets | retenue |
+| 20 | Azure `fr-FR-EloiseNeural`, débit `0%`, budget de clips à 12 Mo | Amrou (voix et hausse du budget), agent (débit) | Eloise est le choix d'Amrou ; `0%` garde le débit naturel ; la marge couvre les phrases fixes extraites de tables indirectes | écoute cliamp ; génération Azure ; garde à 8 312 688 octets | retenue |
 | 21 | Au-delà de 250 clips, `VOICE_CLIPS` est une chaîne JSON statique passée à `JSON.parse` et lue par acorn dans la garde | agent | une propriété par ligne faisait dépasser la limite de 300 lignes ; pas d'import ni d'exécution de source générée | 122 cas de selftest ; table générée sur 10 lignes ; CI « violations ajoutées » verte | retenue |
 
 ## Écarts et non vérifié

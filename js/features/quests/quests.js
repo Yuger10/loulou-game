@@ -130,6 +130,7 @@ function openQuestsModal() {
   ensureQuests();
   openModal(`
     ${gameHeader('📜 Mes missions du jour', questsDone() ? 'Tout est fait, ouvre le coffre !' : 'Termine-les pour ouvrir le coffre')}
+    <p class="quest-intro" data-say="Réussis les trois missions du jour pour gagner 15 pièces, un objet et une boîte surprise de squishies !">Réussis les trois missions du jour pour gagner 15 pièces, un objet et une boîte surprise de squishies !</p>
     <div class="quests in-modal" id="quests-modal"></div>
   `);
   bindQuit();

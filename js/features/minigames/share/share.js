@@ -344,6 +344,7 @@ function shareHints(q) {
 // a de faux (parts inégales, pas le bon nombre de parts), ou la règle que la
 // réponse ne suit pas ; le bon gâteau ou la bonne écriture brille.
 /** @type {Record<number, string>} */
+// voix: phrases
 const SHARE_ONE = { 2: 'un demi', 3: 'un tiers', 4: 'un quart' };
 /** @type {Record<string, string>} */
 const SHARE_WHOLE_WHY = {

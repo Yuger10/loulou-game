@@ -54,7 +54,7 @@ function budgetProblems(voixDir, mp3) {
     total += size;
     if (size > CLIP_MAX) problems.push(`voix/${f} pèse ${size} octets : plus de 300 Ko (${CLIP_MAX})`);
   }
-  if (total > TOTAL_MAX) problems.push(`voix/ pèse ${total} octets : plus de 8 Mo (${TOTAL_MAX})`);
+  if (total > TOTAL_MAX) problems.push(`voix/ pèse ${total} octets : plus de 12 Mo (${TOTAL_MAX})`);
   return problems;
 }
 

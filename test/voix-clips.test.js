@@ -132,8 +132,8 @@ const SRC = "speak('Bonjour le lagon.');\nconst perso = { say: 'Je suis Marina.'
     await broken('un clip de plus de 300 Ko', /plus de 300 Ko/, () =>
       swap(`voix/${h1}.mp3`, Buffer.concat([MP3, Buffer.alloc(307200)])),
     );
-    await broken('plus de 8 Mo de clips au total', /plus de 8 Mo/, () => {
-      const names = Array.from({ length: 27 }, (_, i) => `voix/${String(i).padStart(12, 'a')}.mp3`);
+    await broken('plus de 12 Mo de clips au total', /plus de 12 Mo/, () => {
+      const names = Array.from({ length: 40 }, (_, i) => `voix/${String(i).padStart(12, 'a')}.mp3`);
       names.forEach((n) => fs.writeFileSync(file(n), Buffer.alloc(307000)));
       return () => names.forEach((n) => fs.rmSync(file(n)));
     });

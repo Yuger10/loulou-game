@@ -333,6 +333,13 @@ setTimeout(() => {
 
     // Quêtes : coffre
     ev("switchView('lagon'); state.quests.list.forEach(i=>i.n=i.goal); renderQuests()");
+    ev('openQuestsModal()');
+    check(
+      'missions du jour : la récompense du coffre est expliquée',
+      d.querySelector('.quest-intro')?.textContent.includes('15 pièces, un objet et une boîte surprise'),
+    );
+    ev('closeModal()');
+    ev('renderQuests()');
     check('coffre proposé quand tout est fait', !!d.getElementById('btn-chest'));
     const coinsBefore = ev('state.coins');
     d.getElementById('btn-chest').click();

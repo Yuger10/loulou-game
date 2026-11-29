@@ -25,6 +25,7 @@ import {
 import { bindQuit, gameHeader } from '../../screen/index.js';
 
 // tip : ce que montre la scène, sans dire la saison (indice 2, v52)
+// voix: phrases
 const SEASONS = [
   { name: 'printemps', scene: '🌷🐣🌦️', tip: 'Les fleurs poussent et les petits animaux naissent.' },
   { name: 'été', scene: '☀️🏖️🍉', tip: 'Il fait très chaud, on va à la plage et on mange des fruits bien frais.' },
@@ -36,6 +37,7 @@ const SEASONS = [
  * La question, pour les indices : une saison à deviner, ou des jours à ranger.
  * @typedef {{ kind: 'season', correct: Season } | { kind: 'week', seq: string[], idx: number }} CalendarQuestion
  */
+// voix: phrases
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 function renderCalendar() {

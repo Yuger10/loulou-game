@@ -46,6 +46,7 @@ const CONTAINER_PAIRS = [
 const CONTAINER_MID = ['🧋', '🫖', '🪙', '🧊', '🍯', '🧱', '🚲', '🛶'];
 
 // tip : une propriété du solide, sans le nommer (indice 2, v52) ; rolls : il roule
+// voix: phrases
 const SOLIDS = [
   {
     name: 'cube',

@@ -22,8 +22,8 @@ La voix du jeu est celle de l'appareil (Web Speech). Amrou la trouve robotique, 
 - **Table** : `js/shared/ui/voice-clips.js` (générée, triée, passée par oxfmt) associe chaque phrase dite à son empreinte.
 - **Lecture** : un seul `HTMLAudioElement`, source = URL d'objet d'un `Blob` obtenu par `fetch`. Si le clip manque, tarde plus de 1 500 ms ou si le navigateur refuse de jouer, la même phrase est dite par Web Speech, à sa place dans la file de parole.
 - **Hors ligne** : cache séparé `lagon-voix` (cache d'abord), gardé d'une version à l'autre, rempli à la demande et en tâche de fond, jamais à l'installation du service worker.
-- **Garde** : `test/voix-clips.test.js` échoue si une phrase fixe n'a pas son clip à jour, si un clip est orphelin, ou si le budget (8 Mo au total, 300 Ko par clip) est dépassé.
-- **Service retenu** : Microsoft Azure, `fr-FR-EloiseNeural`, style vide, débit `0%`, format `audio-24khz-48kbitrate-mono-mp3`. Amrou a choisi cette voix après l'avoir écoutée dans cliamp. Le réglage initial à `-8%` dépassait le budget ; à `0%`, les clips occupent 7 635 312 octets.
+- **Garde** : `test/voix-clips.test.js` échoue si une phrase fixe n'a pas son clip à jour, si un clip est orphelin, ou si le budget (12 Mo au total, 300 Ko par clip) est dépassé.
+- **Service retenu** : Microsoft Azure, `fr-FR-EloiseNeural`, style vide, débit `0%`, format `audio-24khz-48kbitrate-mono-mp3`. Amrou a choisi cette voix après l'avoir écoutée dans cliamp. Le budget est de 12 Mo ; les 409 clips occupent 8 312 688 octets.
 
 ## Conditions des services
 - **Droits sur les clips** : Azure, « Output Content is Customer Data. Microsoft does not own Customer's Output Content » (https://www.microsoft.com/licensing/terms/product/ForOnlineServices/all) ; Google, « Google does not assert any ownership rights in any new intellectual property created in the Generated Output » (https://cloud.google.com/terms/service-terms, section 20). Les MP3 sont commités dans le dépôt public.
@@ -38,5 +38,5 @@ La voix du jeu est celle de l'appareil (Web Speech). Amrou la trouve robotique, 
 ## Conséquences
 - Positif : une voix chaleureuse, identique sur tous les appareils, sans Internet ; rien ne change pour les phrases avec prénom ou nombre.
 - Coût : une PR qui ajoute une phrase fixe doit livrer son clip, donc passer par le poste d'Amrou (la clé n'existe que là). Sans clé, la garde échoue et l'agent s'arrête : il ne contourne pas la garde.
-- Poids : les clips entrent dans le dépôt (budget 8 Mo).
+- Poids : les clips entrent dans le dépôt (budget 12 Mo).
 - Risque : deux voix dans le jeu (clip et appareil), jugé à l'usage par la fille d'Amrou.

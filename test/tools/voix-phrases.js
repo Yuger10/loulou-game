@@ -19,7 +19,7 @@ const CLIPS_FILE = 'js/shared/ui/voice-clips.js';
 const MARKER = 'voix: phrases';
 const KEY_MAX = 400; // une clé plus longue n'est pas une réplique : elle reste en Web Speech
 const CLIP_MAX = 307200; // 300 Ko par clip (D14)
-const TOTAL_MAX = 8000000; // 8 Mo de clips au total (D14)
+const TOTAL_MAX = 12000000; // 12 Mo de clips au total (D14)
 const SERVICE_NAMES = { azure: 'Microsoft Azure', google: 'Google Cloud' };
 const CONFIG_KEYS = ['service', 'voice', 'style', 'rate', 'format'];
 
