@@ -196,8 +196,10 @@ const MORE_SCENARIOS = [
         'currentProfile().pauseMin = 20; saveProfiles(); state.pauseExtra = null; state.restLog = {}; state.playTime = { [todayKey()]: 25 * 60 }; save(); maybeRest()',
       );
       // Une activité choisie au hasard peut parler plusieurs étapes avant le
-      // contrôle ; le yoga donne un scénario stable et couvre son introduction.
+      // contrôle ; le yoga donne un scénario stable. On arrête ses étapes
+      // différées pour ne vérifier que les paroles de son écran d'ouverture.
       d.querySelector('[data-rest-act="yoga"]').click();
+      ev('restClearTimers()');
     },
     close: (ev) =>
       ev('currentProfile().pauseMin = 0; saveProfiles(); state.playTime = {}; state.restLog = {}; save(); restWake()'),
