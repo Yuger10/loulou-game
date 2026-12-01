@@ -19,6 +19,6 @@ sha256	61e5299a92f15e69a40483c3ed1f956a07b3b39c8faf1cd8615af0c9e9f05e8d	.cothon/
 sha256	f89bee8f88023654910b486d5cf71c52e55e95345ca5dd12922df6ac476e0785	.cothon/presets/typescript/strict.json	presets/typescript/strict.json
 sha256	f9209757d0f1ecafd1c7d3da1fff11f3159f208ab6d09c98670eb4ad6957b203	.github/pull_request_template.md	skills/setting-up-docs/templates/pull_request_template.md
 sha256	3b880e8a8b5230c5f309c4209090fe67b33125f70f223ff2d6c4b65bfb055fdc	.oxfmtrc.json	presets/oxfmt/base.json
-sha256	6644229da4727078b4841a700b5e6f53139542e685478137cb0aad8150658eda	docs/factory/COTHON.md	skills/setting-up-docs/templates/cothon.md
+sha256	bfd220788190c65838ebb034acf32820321be03926667cbf92b003f06cde4eca	docs/factory/COTHON.md	skills/setting-up-docs/templates/cothon.md
 sha256	30001bb384b7f284209140f953d0dd146af01a13c89d3d89d50a3a8ba093d791	lefthook.yml	presets/lefthook/base.yml
 sha256	d86ed217080b60f48b4c5e87e3e4d9b51b8eec459fc0d4634b59d540046101fe	test/tools/check-docs.sh	skills/setting-up-docs/scripts/check-docs.sh
