@@ -1,6 +1,6 @@
 # cothon dans ce projet
 
-Version : 0.14.0
+Version : 0.17.0
 Appliqué le : 2026-11-26
 Profil : petit projet, script, jeu HTML (playbook 9) ; étapes 3 à 5 hors profil (ADR 0006)
 Étapes installées : 0, 1, 2
@@ -25,6 +25,7 @@ Barrière qualité : complexite, env, secrets
 - `0.3.0-1` : ce fichier.
 - `0.3.0-2` : étiquette `agent` posée sur les PR d'agent (#45 à #66), convention `agent-generated: true` et titres `fix:` dans `AGENTS.md`. Le marqueur est dans le gabarit de PR depuis la PR #68.
 - `0.3.0-4` : bloc calculé par `measuring-the-factory` en tête de `docs/factory/METRICS.md`.
+- `0.18.0-9` : cothon migrate
 
 ## Actions 0.4.0 faites
 

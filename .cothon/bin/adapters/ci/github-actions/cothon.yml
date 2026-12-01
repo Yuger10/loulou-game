@@ -1,0 +1,34 @@
+# Workflow cothon, exigé dès l'étape 1 (playbook 4.1). Fait partie de l'adaptateur GitHub Actions du port ci
+# (docs/reference/port-ci.md) : chemin et marque d'action non épinglée donnés par « ci.sh info » du même dossier.
+# Copié par l'agent qui installe dans .github/workflows/cothon.yml ; requis par la protection de main.
+# Tout ce qu'il lance est déclaré dans docs/factory/COTHON.md et exécuté par .cothon/bin/ci.sh (preset bin/ci).
+# Actions épinglées par SHA de commit (playbook 5.7) ; pour monter : gh api repos/<org>/<action>/git/ref/tags/<tag>.
+# cothon fleet signale un workflow absent ou un SHA non épinglé (SHA_A_EPINGLER). Un projet bun remplace setup-node par oven-sh/setup-bun, épinglé de même.
+name: cothon
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+concurrency:
+  group: cothon-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # la barrière qualité compare à la merge-base
+      - run: bash .cothon/bin/ci.sh review-guard
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: bash .cothon/bin/ci.sh install
+      - run: bash .cothon/bin/ci.sh check
+      - run: bash .cothon/bin/ci.sh quality
+      - run: bash .cothon/bin/ci.sh build
+      - run: bash .cothon/bin/ci.sh lighthouse

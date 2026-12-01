@@ -1,0 +1,14 @@
+# Adaptateur « reference » du port tooling (ADR 0011, ADR 0024) : comment presets.sh pose un preset de chaque rôle.
+# Une ligne par rôle, quatre champs séparés par une tabulation :
+#   <rôle>	<fichier du projet ; {preset} = <rôle>/<nom>>	<mode>	<couche locale du projet, ou ->
+# Modes (définis par presets.sh, docs/reference/presets.md) :
+#   copie          : le preset tel quel, que la config du projet étend ;
+#   fusion-json    : fichier entier, le preset puis la couche locale fusionnés (l'outil n'a pas d'extends) ;
+#   genere-extends : fichier entier, un en-tête, un extends vers la couche locale (appliquée après), puis le preset ;
+#   bloc           : un bloc délimité dans le fichier, le reste est au projet.
+# Un fichier entier (fusion-json, genere-extends) ne vient que d'un seul preset par projet.
+oxlint	.cothon/presets/{preset}.json	copie	-
+typescript	.cothon/presets/{preset}.json	copie	-
+oxfmt	.oxfmtrc.json	fusion-json	.cothon/local/oxfmt.json
+lefthook	lefthook.yml	genere-extends	.cothon/local/lefthook.yml
+pnpm	pnpm-workspace.yaml	bloc	-
