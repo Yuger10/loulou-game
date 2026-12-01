@@ -1,4 +1,4 @@
-const CACHE = 'lagon-v79';
+const CACHE = 'lagon-v79.1';
 const VOICE_CACHE = 'lagon-voix';
 const FILES = [
   './','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png',
