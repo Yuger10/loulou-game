@@ -1,0 +1,17 @@
+# Ce que cothon a posé dans ce projet (un chemin par ligne). Écrit par migrate.sh --apply de cothon :
+# ne pas modifier, relancer la commande. Format : sha256 <hash> <chemin> <origine dans cothon>, séparés par une tabulation.
+cothon 0.18.0
+sha256	ef7cc175b0557c3f48a551510ddac9401d007741206d8d40ffe49f1d034eef4d	.claude/hooks/lint-edited-file.sh	skills/wiring-fast-feedback/scripts/lint-edited-file.sh
+sha256	1b747c2e6f8f2f759a3f75792fe0b9e0420ff5b1a03e71fc0ad75f6119478a63	.cothon/bin/ci.sh	scripts/ci.sh
+sha256	4ccec4ab0621a407cb95efcb23dd9b332b1ddcce3ee3c48ab2a2a6e23fd7d193	.cothon/bin/new-violations.sh	scripts/new-violations.sh
+sha256	a4724d98e975782f13a92d001846d33ff98630e65c894b124d49d1e07beb20af	.cothon/bin/prove-identity.sh	scripts/prove-identity.sh
+sha256	99df7cb5ebb12aad76a6df56ebb13dedeb5e43e360a1d2898640b0d500e43928	.cothon/bin/quality-check.sh	scripts/quality-check.sh
+sha256	d52bf7ec7541892c4fc7396ac952ca1c0cd92086ff89ed0845065f2ebda307fd	.cothon/presets.lock	-
+sha256	ffa2e64e800842a8dff2f56290fa566c41836045f9e7c19b4601e43527df0897	.cothon/presets/oxlint/base.json	presets/oxlint/base.json
+sha256	61e5299a92f15e69a40483c3ed1f956a07b3b39c8faf1cd8615af0c9e9f05e8d	.cothon/presets/oxlint/qualite.json	presets/oxlint/qualite.json
+sha256	f89bee8f88023654910b486d5cf71c52e55e95345ca5dd12922df6ac476e0785	.cothon/presets/typescript/strict.json	presets/typescript/strict.json
+sha256	b661f487f124d3882268e26e815688b227e0839e26538784e94cb35a66fbe960	.github/pull_request_template.md	skills/setting-up-docs/templates/pull_request_template.md
+sha256	3b880e8a8b5230c5f309c4209090fe67b33125f70f223ff2d6c4b65bfb055fdc	.oxfmtrc.json	presets/oxfmt/base.json
+sha256	75bf8c5bddd5ec0f2a36f8b29feefa59097bbbf21f0dbd27efd6a45a9ff78f12	docs/factory/COTHON.md	skills/setting-up-docs/templates/cothon.md
+sha256	30001bb384b7f284209140f953d0dd146af01a13c89d3d89d50a3a8ba093d791	lefthook.yml	presets/lefthook/base.yml
+sha256	ccc85408364cdf2466f79e33684ec9bc573522d9ec4197a58cca00eda2046928	test/tools/check-docs.sh	skills/setting-up-docs/scripts/check-docs.sh
