@@ -1605,16 +1605,21 @@ setTimeout(() => {
         !!d.querySelector('[data-season-preview="noel"]') &&
           d.querySelector('[data-season-preview="noel"]').classList.contains('on'),
       );
-      // Hors saison : date du jour figée au 15 juin pendant ce contrôle, qui ne dépend plus du jour où il tourne.
-      ev(
-        'window.__VraieDate = Date; Date = class extends __VraieDate { constructor(...a) { super(...(a.length ? a : [2026, 5, 15])); } static now() { return new __VraieDate(2026, 5, 15).getTime(); } }',
-      );
-      ev('closeModal(); setSeasonPreview(null)');
+      // La saison se calcule sur la vraie date : du 1er décembre au 6 janvier, c'est
+      // vraiment Noël. On fige donc un jour hors saison (9 novembre) le temps de la
+      // vérification, puis on remet la vraie date.
+      ev(`window.__VraieDate = Date;
+        window.Date = class extends window.__VraieDate {
+          constructor(...a) { if (a.length) super(...a); else super(2026, 10, 9, 12); }
+          static now() { return new window.__VraieDate(2026, 10, 9, 12).getTime(); }
+        }`);
+      ev('closeModal(); setSeasonPreview(null); switchView("ile")');
+      check('saisons : la date figée est bien hors saison', ev('currentSeason()') === null);
       check(
         'saisons : hors saison, ni neige ni décor',
         !d.body.dataset.season && !d.querySelector('#season-fx .sfx') && !d.querySelector('#view-ile .ss'),
       );
-      ev('Date = window.__VraieDate; setSeasonPreview(null)');
+      ev('window.Date = window.__VraieDate; delete window.__VraieDate; setSeasonPreview(null)');
       // anniversaire réglé dans les réglages du joueur, puis fêté
       ev('openPlayerSettings(profiles.current)');
       d.getElementById('pe-bday-d').value = String(new Date().getDate());

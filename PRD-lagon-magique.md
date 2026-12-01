@@ -1914,3 +1914,9 @@ Track `erreurs-expliquees_20261122`, livrée en une seule PR (consigne d'Amrou d
 - **Ce que voit l'enfant :** les phrases fixes du jeu sont dites par Eloise, une voix neuronale française identique sur tous les appareils. Les phrases avec un prénom ou un nombre gardent la voix de l'appareil. La voix choisie est signalée dans l'espace parents.
 - **Pour le code :** Azure `fr-FR-EloiseNeural` génère les clips dans `voix/` ; le budget maximal passe à 12 Mo pour inclure les phrases fixes construites depuis des données indirectes. Le cache `lagon-voix` télécharge les clips en fond et les garde hors ligne ; Web Speech reste le repli si le clip ne peut pas être lu. `test/voix-clips.test.js` impose un clip par phrase fixe et le plafond de 12 Mo. `bun run voix` régénère les clips avec les identifiants locaux, jamais stockés dans le dépôt. Track Conductor `voix-naturelle_20261122`, PR #111.
 - Cache `lagon-v79`.
+
+# v79.1 : test des saisons indépendant de la date
+
+- **Ce que voit l'enfant :** rien ne change.
+- **Pour le code :** le test « hors saison, ni neige ni décor » lisait la vraie date : du 1er décembre au 6 janvier, Noël est réellement en cours et le test échouait, bloquant toute PR. Il fige maintenant le 9 novembre dans la fenêtre de test le temps de la vérification (et vérifie que ce jour est bien hors saison), puis remet la vraie date.
+- Cache `lagon-v79.1`.
