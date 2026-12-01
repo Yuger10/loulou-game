@@ -1,11 +1,10 @@
 # cothon dans ce projet
 
-Version : 0.13.1
+Version : 0.18.0
 Appliqué le : 2026-11-26
 Profil : petit projet, script, jeu HTML (playbook 9) ; étapes 3 à 5 hors profil (ADR 0006)
 Étapes installées : 0, 1, 2
 Étapes écartées : 3, 4, 5
-Fichiers copiés de cothon : `test/tools/check-docs.sh` (de `setting-up-docs`, version 0.8.1), `.claude/hooks/lint-edited-file.sh` (de `wiring-fast-feedback`, complété par `tsc`), gabarits `conductor/templates/spec.md` et `plan.md` (de `setting-up-docs`, adoptés dans Conductor)
 Presets cothon (ADR 0011 de cothon) : déclarés dans `.cothon/presets.lock` (oxlint `base`, TypeScript `strict`, oxfmt `base`, lefthook `base`), posés par `scripts/presets.sh` de cothon, plus `oxlint/qualite` (passe séparée) et les scripts `bin/new-violations`, `bin/quality-check`, `bin/prove-identity`, `bin/ci` ; `.cothon/bin/gitleaks.pin` copié de `scripts/gitleaks.pin` de cothon (gitleaks 8.30.1, lu par `quality-check.sh secrets`) ; écarts du projet dans `.oxlintrc.json`, `tsconfig.json` et `.cothon/local/` (détail : `SPEED.md`, section « Presets cothon »).
 Commande check : bun run verify
 Commande build : aucune
@@ -26,6 +25,7 @@ Barrière qualité : complexite, env, secrets
 - `0.3.0-1` : ce fichier.
 - `0.3.0-2` : étiquette `agent` posée sur les PR d'agent (#45 à #66), convention `agent-generated: true` et titres `fix:` dans `AGENTS.md`. Le marqueur est dans le gabarit de PR depuis la PR #68.
 - `0.3.0-4` : bloc calculé par `measuring-the-factory` en tête de `docs/factory/METRICS.md`.
+- `0.18.0-9` : cothon migrate
 
 ## Actions 0.4.0 faites
 
@@ -79,6 +79,17 @@ Faites :
 - `0.13.0-3` : sans objet, pas de JSX (exception ci-dessous).
 - `0.13.1-1` : `presets.sh apply .` : `new-violations.sh` corrigé (la mesure d'un message ne compte plus dans la clé, raccourcir un fichier trop long n'est plus un ajout). Preuve d'identité : `adopt-preset.sh --migrate`, identique.
 
+## Actions 0.16.0 à 0.18.0
+
+- `0.16.0-2` : preset `bin/ci` reposé ; le job `zones sensibles` de `ci.yml` (relancé sur `labeled`/`unlabeled`, attendu par `ci-ok`) appelle `ci.sh review-guard`.
+- `0.18.0-2` : `AGENTS.md` interdit de modifier `.codex/` et `.agents/`.
+- `0.18.0-3` : `test/tools/check-docs.sh` actualisé ; il passe (un seul `AGENTS.md`, `CLAUDE.md` = `@AGENTS.md`, pas d'`AGENTS.override.md`).
+- `0.18.0-5` : sans objet, ni `make fleet` ni `make board` dans ce fichier, pas de `.github/workflows/cothon.yml`.
+- `0.18.0-6` : `.codex/**` et `.agents/**` dans les zones sensibles d'`AGENTS.md`, `CODEOWNERS` et `test/tools/sensitive.js` (job `zones sensibles`).
+- `0.18.0-8` : ligne d'interdit du principe 8 dans `AGENTS.md`.
+- `0.18.0-10` : `.github/pull_request_template.md` repris du gabarit (consignes du projet en commentaire sous « Preuves », marqueur `agent-generated: true` gardé) ; ligne de PR d'`AGENTS.md` remplacée.
+- `0.18.0-11` : réglage `delete_branch_on_merge` activé sur GitHub le 2026-12-01 (relu : `true`) ; branches distantes déjà fusionnées laissées en place.
+
 ## Exceptions
 
 | Action | Raison |
@@ -87,3 +98,10 @@ Faites :
 | `0.6.0-1` | L'architecture est déjà décidée et vérifiée : feature slices et modules ES natifs (ADR 0001 et 0002), garde `test/slices.test.js`, `import/no-cycle`. Pas de besoin d'architecture ouvert ; un nouveau besoin passera par une RFC (skill `proposing-architecture`). Décision d'Amrou, 2026-11-22 |
 | `0.13.0-1` | Workflow existant `.github/workflows/ci.yml` gardé au lieu de `cothon.yml` : lint, tests et holdout y sont des jobs parallèles (budget de temps, `SPEED.md`) et `ci-ok`, requis sur `main`, les attend tous. Il appelle `.cothon/bin/ci.sh quality` depuis son job `violations ajoutées` ; pas de `ci.sh check`, qui referait en série ce que les jobs `lint` et `test` font déjà |
 | `0.13.0-3` | Pas de JSX : le jeu écrit son HTML dans des gabarits de chaînes (`js/`), le preset `oxlint/a11y` n'a rien à analyser |
+| `0.15.0-1` | Suivi central seul (`cothon board`, `cothon status`) : pas de statut local ni de cible `status` |
+| `0.16.0-1` | Pas d'exemples d'architecture dans le projet : pas de `bin/examples-index` |
+| `0.17.0-1` | `bin/work-status` non installé ; les specs suivent Conductor, qui garde sa convention : pas de `bin/cothon-tracks` |
+| `0.17.0-2` | Le pass (section 6.4) n'est pas activé : pas de runner à adapter |
+| `0.18.0-1` | Projet sous Claude Code seulement, pas de Codex : pas de rôles Codex à poser |
+| `0.18.0-4`, `.claude/hooks/lint-edited-file.sh` | Hook local gardé : après oxlint, il lance le typecheck du projet (`tsc -p .`, TypeScript 7, ADR 0003, environ 0,1 s), que le hook de cothon n'a pas. À reprendre quand `lint-files.sh` accueillera un ajout local |
+| `0.18.0-7` | Projet sous Claude Code seulement : le plugin apporte les rôles de revue |

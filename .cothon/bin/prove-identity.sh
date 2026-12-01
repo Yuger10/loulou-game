@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Preuve d'identité de l'outillage d'un projet (spec docs/specs/preuve-identite) : instantané, puis comparaison.
+# Preuve d'identité de l'outillage d'un projet (spec preuve-identite) : instantané, puis comparaison.
 # Usage : bash scripts/prove-identity.sh snapshot <sortie> [--project <chemin>]
 #         bash scripts/prove-identity.sh compare <avant> <après>
 #         bash scripts/prove-identity.sh --selftest
-# snapshot écrit dans <sortie> (vide ou absent) un fichier par mesure dont la config existe à la racine du projet :
-#   oxlint.txt (.oxlintrc.json), extra-<n>.txt (.cothon/identity.extra, une commande par ligne),
-#   tsconfig--<chemin> (chaque tsconfig*.json suivi par git), lefthook.yml (lefthook.yml),
-#   oxfmt.json et oxfmt-check.txt (.oxfmtrc.json), plus skipped.txt (mesures sautées et raison).
-# Les binaires sont ceux du projet (node_modules/.bin/<outil>). Les fichiers de .cothon/probes/ sont posés
-# à leur chemin relatif avant oxlint et extra, puis retirés, même en erreur.
+# snapshot écrit dans <sortie> (vide ou absent) un fichier par mesure dont la config existe dans le projet,
+# extra-<n>.txt (.cothon/identity.extra, une commande par ligne), plus skipped.txt (mesures sautées et raison).
+# Port tooling (ADR 0024) : les mesures par outil sont la table identite.tsv de l'adaptateur déclaré par
+# « Outillage : <nom> » dans docs/factory/COTHON.md (« reference » sinon), dans adapters/tooling/<nom>/,
+# à côté du script (copie de presets.sh) ou dans le paquet de cothon.
+# Les binaires sont ceux du projet (node_modules/.bin/<binaire>). Les fichiers de .cothon/probes/ sont posés
+# à leur chemin relatif avant les mesures de diagnostics et extra, puis retirés, même en erreur.
 # Sortie : snapshot 0 fait, 2 bloqué ; compare 0 identique, 1 différent, 2 bloqué.
 # Dépendances : bash, git, jq.
 set -uo pipefail
@@ -17,9 +18,90 @@ DIAG_RE='^[^ ]+:[0-9]+:[0-9]+: '
 DIFF_MAX=200
 
 blocked() { printf 'prove-identity : BLOQUÉ : %s\n' "$1" >&2; exit 2; }
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
+# Table des mesures de l'adaptateur déclaré par le projet (spec coeur-hexagonal, D10 et D11), sans commentaires :
+# une ligne par mesure, <config> <sortie> <binaire> <genre> <arguments> séparés par une tabulation.
+measures_table() {
+  local name d
+  name=$(sed -n 's/^Outillage[[:space:]]*:[[:space:]]*//p' "$PROJ/docs/factory/COTHON.md" 2>/dev/null | head -1 | sed 's/[[:space:]]*$//')
+  name="${name:-reference}"
+  [[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || blocked "docs/factory/COTHON.md : « Outillage : $name » n'est pas un nom d'adaptateur"
+  for d in "$HERE/adapters/tooling/$name" "$HERE/../adapters/tooling/$name"; do
+    [[ -f "$d/identite.tsv" ]] || continue
+    awk -F'\t' '/^#/ || NF == 0 { next } NF != 5 { exit 3 } { print }' "$d/identite.tsv" \
+      || blocked "$d/identite.tsv : ligne sans ses cinq champs"
+    return 0
+  done
+  blocked "adaptateur d'outillage « $name » introuvable (adapters/tooling/$name/identite.tsv, posé par presets.sh apply)"
+}
+
+# Fichiers d'une config : le fichier à la racine s'il existe ; avec *, les fichiers suivis dont le nom correspond.
+config_files() {
+  local cfg="$1" f
+  if [[ "$cfg" == *'*'* ]]; then
+    for f in "${TRACKED[@]+"${TRACKED[@]}"}"; do
+      # shellcheck disable=SC2053
+      [[ "$(basename "$f")" == $cfg && "/$f/" != */node_modules/* ]] && printf '%s\n' "$f"
+    done
+  else
+    [[ -f "$PROJ/$cfg" ]] && printf '%s\n' "$cfg"
+  fi
+  return 0
+}
+
+# Mesures sautées (skipped.txt) : une ligne par config absente, ses sorties jointes, dans l'ordre de la table.
+# $1 : « diagnostics » pour ces mesures, « autres » pour le reste.
+skip_lines() {
+  awk -F'\t' -v g="$1" '(g == "diagnostics") == ($4 == "diagnostics")' <<< "$TABLE" \
+    | awk -F'\t' '{ if ($1 in s) s[$1] = s[$1] ", " $2; else { o[++n] = $1; s[$1] = $2 } } END { for (i = 1; i <= n; i++) print o[i] "\t" s[o[i]] }' \
+    | while IFS=$'\t' read -r cfg sortie; do
+        [[ -n "$(config_files "$cfg")" ]] && continue
+        if [[ "$cfg" == *'*'* ]]; then
+          printf '%s : aucun %s suivi par git\n' "${sortie%%--\{chemin\}*}" "$cfg"
+        else
+          printf '%s : %s absent\n' "$sortie" "$cfg"
+        fi
+      done
+}
+
+# Une mesure de la table pour une config présente. $1 config, $2 sortie, $3 binaire, $4 genre, $5 arguments.
+run_measure() {
+  local cfg="$1" sortie="$2" bin="$3" genre="$4" args="$5" f a dest cmd=()
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    # Découpe aux espaces d'abord, puis remplacement mot par mot, entre guillemets : un chemin garde ses espaces et ses &.
+    local c="${f//\//--}" w=() i
+    dest="${sortie//\{chemin\}/"$c"}"
+    cmd=(); [[ "$bin" == - ]] || cmd=("$PROJ/node_modules/.bin/$bin")
+    if [[ "$args" != - ]]; then
+      read -r -a w <<< "$args"
+      for i in "${!w[@]}"; do w[i]="${w[i]//\{fichier\}/"$f"}"; done
+      cmd+=("${w[@]}")
+    fi
+    a="${w[*]+"${w[*]}"}"
+    case "$genre" in
+      diagnostics) measure "$bin" fusion "${cmd[@]}"; diagnostics > "$OUT/$dest" ;;
+      config-json)
+        measure "$bin $a" stdout "${cmd[@]}"
+        jq -S 'del(.files)' "$RAW" > "$OUT/$dest" 2>/dev/null || blocked "$bin $a : sortie non JSON" ;;
+      yaml-sans-extends)
+        measure "$bin $a" stdout "${cmd[@]}"
+        awk '/^extends:/ {s = 1; next} s && /^[^[:space:]]/ {s = 0} !s' "$RAW" > "$OUT/$dest" ;;
+      fichier-json) jq -S . "$PROJ/$f" > "$OUT/$dest" || blocked "$f : JSON invalide" ;;
+      code)
+        (cd "$PROJ" && "${cmd[@]}") < /dev/null > /dev/null 2>&1
+        printf 'exit %d\n' "$?" > "$OUT/$dest" ;;
+      *) blocked "identite.tsv : genre inconnu « $genre » ($sortie)" ;;
+    esac
+  done < <(config_files "$cfg")
+}
 
 PROJ=""
 RAW=""
+OUT=""
+TABLE=""
+TRACKED=()
 PROBES=()      # sondes posées, chemins relatifs au projet
 PROBE_DIRS=()  # dossiers créés pour les poser, du plus haut au plus profond
 
@@ -59,7 +141,7 @@ pose_probes() {
 # $2 : « fusion » (stderr avec stdout, pour les diagnostics) ou « stdout ». Bloque sur un code autre que 0 ou 1.
 measure() {
   local name="$1" mode="$2" rc; shift 2
-  if [[ "$mode" == fusion ]]; then (cd "$PROJ" && "$@") > "$RAW" 2>&1; else (cd "$PROJ" && "$@") > "$RAW" 2>"$RAW.err"; fi
+  if [[ "$mode" == fusion ]]; then (cd "$PROJ" && "$@") < /dev/null > "$RAW" 2>&1; else (cd "$PROJ" && "$@") < /dev/null > "$RAW" 2>"$RAW.err"; fi
   rc=$?
   (( rc <= 1 )) || blocked "$name : sortie $rc (attendu 0 ou 1)"
 }
@@ -79,47 +161,47 @@ snapshot() {
   [[ -n "$out" ]] || blocked "usage : prove-identity.sh snapshot <sortie> [--project <chemin>]"
   command -v jq >/dev/null || blocked "jq absent"
   PROJ=$(cd "$proj" 2>/dev/null && pwd) || blocked "projet introuvable : $proj"
-  git -C "$PROJ" rev-parse --is-inside-work-tree >/dev/null 2>&1 || blocked "$PROJ n'est pas un dépôt git (tsconfig suivis par git)"
+  git -C "$PROJ" rev-parse --is-inside-work-tree >/dev/null 2>&1 || blocked "$PROJ n'est pas un dépôt git (configs suivies par git)"
   if [[ -e "$out" ]]; then
     [[ -d "$out" ]] || blocked "$out existe et n'est pas un dossier"
     [[ -z "$(ls -A "$out")" ]] || blocked "$out existe et n'est pas vide"
   fi
 
   # Mesures déclarées par leur config ; binaire du projet exigé avant tout changement.
-  local f tsconfigs=() extras=() line
-  while IFS= read -r -d '' f; do
-    [[ "$(basename "$f")" == tsconfig*.json && "/$f/" != */node_modules/* ]] && tsconfigs+=("$f")
-  done < <(git -C "$PROJ" ls-files -z)
+  local f extras=() line cfg sortie bin genre args first
+  TRACKED=()
+  while IFS= read -r -d '' f; do TRACKED+=("$f"); done < <(git -C "$PROJ" ls-files -z)
+  TABLE=$(measures_table) || exit 2
   if [[ -f "$PROJ/.cothon/identity.extra" ]]; then
     while IFS= read -r line || [[ -n "$line" ]]; do
       [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
       extras+=("$line")
     done < "$PROJ/.cothon/identity.extra"
   fi
-  need() { [[ -e "$PROJ/node_modules/.bin/$1" ]] || blocked "$1 absent (node_modules/.bin/$1) alors que $2 existe"; }
-  [[ -f "$PROJ/.oxlintrc.json" ]] && need oxlint .oxlintrc.json
-  (( ${#tsconfigs[@]} )) && need tsc "${tsconfigs[0]}"
-  [[ -f "$PROJ/lefthook.yml" ]] && need lefthook lefthook.yml
-  [[ -f "$PROJ/.oxfmtrc.json" ]] && need oxfmt .oxfmtrc.json
+  while IFS=$'\t' read -r cfg sortie bin genre args; do
+    [[ "$bin" == - ]] && continue
+    first=$(config_files "$cfg" | head -1)
+    [[ -n "$first" && ! -e "$PROJ/node_modules/.bin/$bin" ]] && blocked "$bin absent (node_modules/.bin/$bin) alors que $first existe"
+  done <<< "$TABLE"
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
     [[ -e "$PROJ/$f" || -L "$PROJ/$f" ]] && blocked "sonde .cothon/probes/$f : $f existe déjà dans le projet"
   done < <(probe_list)
 
   mkdir -p "$out" && out=$(cd "$out" && pwd) || blocked "sortie $out impossible à créer"
+  OUT="$out"
   RAW=$(mktemp "${TMPDIR:-/tmp}/prove-identity.XXXXXX") || blocked "mktemp"
   trap 'remove_probes; rm -f "$RAW" "$RAW.err"' EXIT
   trap 'exit 2' HUP INT TERM
-  local bin="$PROJ/node_modules/.bin" skipped="$out/skipped.txt" n
+  local skipped="$out/skipped.txt" n
   : > "$skipped"
 
-  # Sondes posées pour oxlint et les mesures en plus, retirées juste après.
+  # Sondes posées pour les mesures de diagnostics et les mesures en plus, retirées juste après.
   pose_probes
-  if [[ -f "$PROJ/.oxlintrc.json" ]]; then
-    measure "oxlint" fusion "$bin/oxlint" -f unix; diagnostics > "$out/oxlint.txt"
-  else
-    echo "oxlint.txt : .oxlintrc.json absent" >> "$skipped"
-  fi
+  while IFS=$'\t' read -r cfg sortie bin genre args; do
+    [[ "$genre" == diagnostics ]] && run_measure "$cfg" "$sortie" "$bin" "$genre" "$args"
+  done <<< "$TABLE"
+  skip_lines diagnostics >> "$skipped"
   if [[ ! -f "$PROJ/.cothon/identity.extra" ]]; then
     echo "extra : .cothon/identity.extra absent" >> "$skipped"
   elif (( ${#extras[@]} == 0 )); then
@@ -130,28 +212,11 @@ snapshot() {
     done
   fi
   remove_probes
+  while IFS=$'\t' read -r cfg sortie bin genre args; do
+    [[ "$genre" == diagnostics ]] || run_measure "$cfg" "$sortie" "$bin" "$genre" "$args"
+  done <<< "$TABLE"
+  skip_lines autres >> "$skipped"
 
-  if (( ${#tsconfigs[@]} )); then
-    for f in "${tsconfigs[@]}"; do
-      measure "tsc --showConfig -p $f" stdout "$bin/tsc" --showConfig -p "$f"
-      jq -S 'del(.files)' "$RAW" > "$out/tsconfig--${f//\//--}" 2>/dev/null || blocked "tsc --showConfig -p $f : sortie non JSON"
-    done
-  else
-    echo "tsconfig : aucun tsconfig*.json suivi par git" >> "$skipped"
-  fi
-  if [[ -f "$PROJ/lefthook.yml" ]]; then
-    measure "lefthook dump" stdout "$bin/lefthook" dump
-    awk '/^extends:/ {s = 1; next} s && /^[^[:space:]]/ {s = 0} !s' "$RAW" > "$out/lefthook.yml"
-  else
-    echo "lefthook.yml : lefthook.yml absent" >> "$skipped"
-  fi
-  if [[ -f "$PROJ/.oxfmtrc.json" ]]; then
-    jq -S . "$PROJ/.oxfmtrc.json" > "$out/oxfmt.json" || blocked ".oxfmtrc.json : JSON invalide"
-    (cd "$PROJ" && "$bin/oxfmt" --check) >/dev/null 2>&1
-    printf 'exit %d\n' "$?" > "$out/oxfmt-check.txt"
-  else
-    echo "oxfmt.json, oxfmt-check.txt : .oxfmtrc.json absent" >> "$skipped"
-  fi
   printf 'prove-identity : instantané de %s dans %s\n' "$PROJ" "$out"
 }
 
@@ -175,90 +240,52 @@ compare() {
   return "$rc"
 }
 
+# Autotest sur un adaptateur factice, copié comme le pose presets.sh : genres de la table, sondes, extra,
+# skipped.txt, compare et refus. Celui des mesures de l'adaptateur par défaut est tenu dans le dépôt cothon.
 selftest() {
-  local self; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
-  local t ok=0 out p; t=$(mktemp -d "${TMPDIR:-/tmp}/prove-identity-selftest.XXXXXX") || exit 2
-  p="$t/p"
-  mkdir -p "$p/node_modules/.bin" "$p/apps/api" "$p/.cothon/probes/src/sonde"
+  local t ok=0 out p run
+  t=$(mktemp -d "${TMPDIR:-/tmp}/prove-identity-selftest.XXXXXX") || exit 2
+  p="$t/p"; mkdir -p "$p/.cothon/bin/adapters/tooling/factice" "$p/.cothon/probes/src/sonde" "$p/node_modules/.bin" "$p/docs/factory" "$p/m 1"
   git -C "$p" init -q . && git -C "$p" config user.email t@t.invalid && git -C "$p" config user.name t
-  printf '{}\n' > "$p/.oxlintrc.json"
-  printf '{ "extends": "../../tsconfig.json" }\n' > "$p/apps/api/tsconfig.json"
-  printf '{}\n' > "$p/tsconfig.json"
-  printf 'pre-commit: {}\n' > "$p/lefthook.yml"
-  printf '{ "singleQuote": true, "printWidth": 120 }\n' > "$p/.oxfmtrc.json"
-  printf '# commentaire\n\necho "b.js:2:1: extra"; echo bruit\n' > "$p/.cothon/identity.extra"
-  printf 'if (1) {}\n' > "$p/.cothon/probes/src/sonde/zz.ts"
-  printf 'node_modules/\n' > "$p/.gitignore"
+  cp "$0" "$p/.cothon/bin/prove-identity.sh"; run=(bash "$p/.cothon/bin/prove-identity.sh")
+  printf '%s\n' '# factice' \
+    $'diag.conf\tdiag.txt\tdiag\tdiagnostics\t--unix' \
+    $'conf*.json\tconf--{chemin}\tshow\tconfig-json\t-p {fichier}' \
+    $'hook.yml\thook.yml\thook\tyaml-sans-extends\tdump' \
+    $'fmt.json\tfmt.json\t-\tfichier-json\t-' \
+    $'fmt.json\tfmt-code.txt\tfmt\tcode\t-' \
+    $'absent.conf\tabsent.txt\tdiag\tdiagnostics\t-' > "$p/.cothon/bin/adapters/tooling/factice/identite.tsv"
+  printf 'Outillage : factice\n' > "$p/docs/factory/COTHON.md"
+  printf 'x\n' > "$p/diag.conf"; printf '{}\n' > "$p/m 1/conf.json"; printf 'h: 1\n' > "$p/hook.yml"
+  printf '{ "b": 1, "a": 2 }\n' > "$p/fmt.json"; printf 'echo "e.c:1:1: extra"; echo bruit\n' > "$p/.cothon/identity.extra"
+  printf 'sonde\n' > "$p/.cothon/probes/src/sonde/zz.c"; printf 'node_modules/\n' > "$p/.gitignore"
   git -C "$p" add -A && git -C "$p" commit -qm base
-  # Faux binaires : sortie fixe. Le faux oxlint signale la sonde si elle est posée.
-  cat > "$p/node_modules/.bin/oxlint" <<'EOF'
-#!/usr/bin/env bash
-echo "Found 2 warnings"
-echo "src/b.ts:3:1: Warning: no-debugger"
-echo "src/a.ts:1:5: Error: no-empty"
-[[ -f src/sonde/zz.ts ]] && echo "src/sonde/zz.ts:1:8: Error: no-empty"
-exit 1
-EOF
-  cat > "$p/node_modules/.bin/tsc" <<'EOF'
-#!/usr/bin/env bash
-printf '{ "compilerOptions": { "strict": true, "target": "es2022" }, "files": ["./x.ts", "./%s"] }\n' "$RANDOM"
-EOF
-  cat > "$p/node_modules/.bin/lefthook" <<'EOF'
-#!/usr/bin/env bash
-cat <<'YAML'
-extends:
-  - .cothon/local/lefthook.yml
-pre-commit:
-  commands:
-    lint:
-      run: ./node_modules/.bin/oxlint {staged_files}
-YAML
-EOF
-  printf '#!/usr/bin/env bash\nexit 1\n' > "$p/node_modules/.bin/oxfmt"
+  printf '#!/usr/bin/env bash\necho bruit; echo "b.c:2:1: deux"; echo "a.c:1:1: un"\n[[ -f src/sonde/zz.c ]] && echo "src/sonde/zz.c:1:1: sonde"\nexit 1\n' > "$p/node_modules/.bin/diag"
+  printf '#!/usr/bin/env bash\n[[ $# == 2 && -f "$2" ]] || exit 2\necho "{ \\"files\\": [1], \\"z\\": 1, \\"y\\": 2 }"\n' > "$p/node_modules/.bin/show"
+  printf '#!/usr/bin/env bash\nprintf "extends:\\n  - l.yml\\nh: 1\\n"\n' > "$p/node_modules/.bin/hook"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$p/node_modules/.bin/fmt"
   chmod +x "$p/node_modules/.bin/"*
-  local run=(bash "$self")
-
-  # Instantané complet.
-  "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1; (( $? == 0 )) || { echo "selftest : snapshot échoue"; ok=1; }
-  for f in oxlint.txt extra-1.txt tsconfig--tsconfig.json tsconfig--apps--api--tsconfig.json lefthook.yml oxfmt.json oxfmt-check.txt skipped.txt; do
-    [[ -f "$t/a/$f" ]] || { echo "selftest : $f absent de l'instantané"; ok=1; }
-  done
-  [[ "$(cat "$t/a/oxlint.txt" 2>/dev/null)" == "$(printf 'src/a.ts:1:5: Error: no-empty\nsrc/b.ts:3:1: Warning: no-debugger\nsrc/sonde/zz.ts:1:8: Error: no-empty')" ]] \
-    || { echo "selftest : oxlint.txt mal normalisé, ou sonde non posée"; ok=1; }
-  [[ "$(cat "$t/a/extra-1.txt" 2>/dev/null)" == "b.js:2:1: extra" ]] || { echo "selftest : extra-1.txt mal normalisé"; ok=1; }
-  jq -e 'has("files") | not' "$t/a/tsconfig--tsconfig.json" >/dev/null 2>&1 || { echo "selftest : files gardé dans tsconfig"; ok=1; }
-  [[ "$(head -1 "$t/a/lefthook.yml" 2>/dev/null)" == "pre-commit:" ]] || { echo "selftest : bloc extends gardé dans lefthook.yml"; ok=1; }
-  [[ "$(cat "$t/a/oxfmt-check.txt" 2>/dev/null)" == "exit 1" ]] || { echo "selftest : oxfmt-check.txt faux"; ok=1; }
-  [[ "$(jq -c . "$t/a/oxfmt.json" 2>/dev/null)" == '{"printWidth":120,"singleQuote":true}' ]] || { echo "selftest : oxfmt.json non trié"; ok=1; }
-  [[ -e "$p/src" ]] && { echo "selftest : sonde restée dans le projet"; ok=1; }
-  [[ -z "$(git -C "$p" status --porcelain)" ]] || { echo "selftest : projet modifié par snapshot"; ok=1; }
-
-  # Deux instantanés identiques, puis une sortie d'oxlint changée.
+  "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1 || { echo "selftest : snapshot échoue"; ok=1; }
+  [[ "$(cat "$t/a/diag.txt" 2>/dev/null)" == "$(printf 'a.c:1:1: un\nb.c:2:1: deux\nsrc/sonde/zz.c:1:1: sonde')" ]] || { echo "selftest : diagnostics mal triés ou sonde absente"; ok=1; }
+  [[ "$(cat "$t/a/extra-1.txt" 2>/dev/null)" == "e.c:1:1: extra" ]] || { echo "selftest : extra faux"; ok=1; }
+  [[ "$(jq -c . "$t/a/conf--m 1--conf.json" 2>/dev/null)" == '{"y":2,"z":1}' ]] || { echo "selftest : config-json faux (chemin à espace, tri, files)"; ok=1; }
+  [[ "$(cat "$t/a/hook.yml" 2>/dev/null)" == "h: 1" ]] || { echo "selftest : bloc extends gardé"; ok=1; }
+  [[ "$(jq -c . "$t/a/fmt.json" 2>/dev/null)" == '{"a":2,"b":1}' && "$(cat "$t/a/fmt-code.txt" 2>/dev/null)" == "exit 1" ]] || { echo "selftest : fichier-json ou code faux"; ok=1; }
+  [[ "$(cat "$t/a/skipped.txt" 2>/dev/null)" == "absent.txt : absent.conf absent" ]] || { echo "selftest : skipped.txt faux"; ok=1; }
+  [[ -e "$p/src" || -n "$(git -C "$p" status --porcelain)" ]] && { echo "selftest : projet modifié par snapshot"; ok=1; }
   "${run[@]}" snapshot "$t/b" --project "$p" >/dev/null 2>&1
-  "${run[@]}" compare "$t/a" "$t/b" >/dev/null 2>&1; (( $? == 0 )) || { echo "selftest : instantanés identiques jugés différents"; ok=1; }
-  sed -i.bak 's/no-debugger/no-console/' "$p/node_modules/.bin/oxlint" && rm -f "$p/node_modules/.bin/oxlint.bak"
-  "${run[@]}" snapshot "$t/c" --project "$p" >/dev/null 2>&1
-  out=$("${run[@]}" compare "$t/a" "$t/c" 2>&1); (( $? == 1 )) || { echo "selftest : écart d'oxlint non détecté"; ok=1; }
-  grep -qx '✗ oxlint.txt' <<< "$out" && grep -qx '✓ lefthook.yml' <<< "$out" || { echo "selftest : lignes de compare fausses"; echo "$out"; ok=1; }
-  grep -q '^+src/b.ts:3:1: Warning: no-console' <<< "$out" || { echo "selftest : diff absent"; ok=1; }
-  "${run[@]}" compare "$t/a" "$t/absent" >/dev/null 2>&1; (( $? == 2 )) || { echo "selftest : dossier absent non bloqué"; ok=1; }
-
-  # Refus : sortie non vide, sonde en collision, config sans binaire, code de sortie inattendu.
+  "${run[@]}" compare "$t/a" "$t/b" >/dev/null 2>&1 || { echo "selftest : instantanés identiques jugés différents"; ok=1; }
+  printf 'y\n' > "$t/b/diag.txt"
+  out=$("${run[@]}" compare "$t/a" "$t/b" 2>&1); (( $? == 1 )) && grep -qx '✗ diag.txt' <<< "$out" || { echo "selftest : écart non détecté"; ok=1; }
   "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1; (( $? == 2 )) || { echo "selftest : sortie non vide acceptée"; ok=1; }
-  mkdir -p "$p/src/sonde" && printf 'mien\n' > "$p/src/sonde/zz.ts"
-  "${run[@]}" snapshot "$t/d" --project "$p" >/dev/null 2>&1; (( $? == 2 )) || { echo "selftest : sonde en collision acceptée"; ok=1; }
-  [[ "$(cat "$p/src/sonde/zz.ts")" == mien ]] || { echo "selftest : fichier du projet écrasé par une sonde"; ok=1; }
-  rm -rf "$p/src"
-  mv "$p/node_modules/.bin/oxfmt" "$t/oxfmt"
-  out=$("${run[@]}" snapshot "$t/e" --project "$p" 2>&1); (( $? == 2 )) || { echo "selftest : config sans binaire acceptée"; ok=1; }
-  grep -qF 'prove-identity : BLOQUÉ : oxfmt absent (node_modules/.bin/oxfmt) alors que .oxfmtrc.json existe' <<< "$out" \
-    || { echo "selftest : message du binaire absent faux"; echo "$out"; ok=1; }
-  mv "$t/oxfmt" "$p/node_modules/.bin/oxfmt"
-  printf 'exit 3\n' >> "$p/.cothon/identity.extra"
-  "${run[@]}" snapshot "$t/f" --project "$p" >/dev/null 2>&1; (( $? == 2 )) || { echo "selftest : code de sortie 3 accepté"; ok=1; }
-  [[ -e "$p/src" ]] && { echo "selftest : sonde restée après une erreur"; ok=1; }
+  rm "$p/node_modules/.bin/fmt"
+  out=$("${run[@]}" snapshot "$t/c" --project "$p" 2>&1); (( $? == 2 )) && grep -qF 'fmt absent (node_modules/.bin/fmt) alors que fmt.json existe' <<< "$out" || { echo "selftest : binaire absent non bloqué"; ok=1; }
+  printf 'Outillage : Faux Nom\n' > "$p/docs/factory/COTHON.md"
+  out=$("${run[@]}" snapshot "$t/e" --project "$p" 2>&1); (( $? == 2 )) && grep -q "n'est pas un nom d'adaptateur" <<< "$out" || { echo "selftest : nom d'adaptateur invalide accepté"; ok=1; }
+  printf 'Outillage : absent\n' > "$p/docs/factory/COTHON.md"
+  out=$("${run[@]}" snapshot "$t/d" --project "$p" 2>&1); (( $? == 2 )) && grep -qF "adaptateur d'outillage « absent » introuvable" <<< "$out" || { echo "selftest : adaptateur absent non bloqué"; ok=1; }
   rm -rf "$t"
-  (( ok == 0 )) && echo "selftest : ok"
+  (( ok == 0 )) && echo "prove-identity : selftest ok"
   exit "$ok"
 }
 

@@ -71,6 +71,10 @@ jobs:
         run: |
           echo "Zone protégée (test/holdout/, .github/) modifiée sans l'étiquette human:approved."
           exit 1
+      # Configuration de revue (AGENTS.md, tools/factory/review/) modifiée : approbation humaine aussi
+      # (preset bin/ci de cothon, action 0.16.0-2) ; relancé sur labeled/unlabeled comme le reste du job.
+      - name: garde de la configuration de revue
+        run: bash .cothon/bin/ci.sh review-guard
 
   # cothon 0.13.1 (ADR 0012) : seul ce que la PR ajoute peut échouer (lint, complexité, environnement, secrets).
   # Scripts posés par `preset bin/*` (.cothon/presets.lock). Le rapport qualité va dans le résumé du

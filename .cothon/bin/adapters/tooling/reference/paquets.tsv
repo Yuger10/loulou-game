@@ -1,0 +1,8 @@
+# Adaptateur « reference » du port tooling (ADR 0010, ADR 0024) : lancer un paquet ponctuel, non installé,
+# à sa version épinglée. Lu par quality-check.sh quand le binaire manque au projet.
+# Une ligne par gestionnaire, deux champs séparés par une tabulation :
+#   <gestionnaire déclaré par packageManager>	<commande ; {paquet} et {version} remplacés, découpée aux espaces>
+# « * » vaut pour tout autre gestionnaire, et pour un projet qui n'en déclare pas.
+pnpm	pnpm --silent dlx {paquet}@{version}
+bun	bunx {paquet}@{version}
+*	npx --yes {paquet}@{version}

@@ -1,0 +1,15 @@
+# Adaptateur « reference » du port tooling (spec preuve-identite, ADR 0024) : mesures de prove-identity.sh snapshot.
+# Une ligne par mesure, cinq champs séparés par une tabulation :
+#   <config>	<sortie>	<binaire>	<genre>	<arguments>
+# <config>    : fichier à la racine du projet ; avec * : motif comparé au nom des fichiers suivis par git
+#               (hors node_modules), une mesure par fichier, {fichier} et {chemin} dans les arguments et la sortie.
+# <binaire>   : dans node_modules/.bin du projet, exigé dès que la config existe ; - : aucun.
+# <genre>     : diagnostics (sortie fusionnée, sondes posées, lignes unix triées) ; config-json (stdout JSON,
+#               clés triées, champ files retiré) ; yaml-sans-extends (stdout sans le bloc extends) ;
+#               fichier-json (la config elle-même, clés triées) ; code (« exit <n> » du binaire).
+# Les mesures d'une même config sautée sont nommées ensemble dans skipped.txt.
+.oxlintrc.json	oxlint.txt	oxlint	diagnostics	-f unix
+tsconfig*.json	tsconfig--{chemin}	tsc	config-json	--showConfig -p {fichier}
+lefthook.yml	lefthook.yml	lefthook	yaml-sans-extends	dump
+.oxfmtrc.json	oxfmt.json	-	fichier-json	-
+.oxfmtrc.json	oxfmt-check.txt	oxfmt	code	--check

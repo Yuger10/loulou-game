@@ -1,0 +1,24 @@
+# Ce que cothon a posé dans ce projet (un chemin par ligne). Écrit par migrate.sh --apply de cothon :
+# ne pas modifier, relancer la commande. Format : sha256 <hash> <chemin> <origine dans cothon>, séparés par une tabulation.
+cothon 0.18.0
+sha256	ef7cc175b0557c3f48a551510ddac9401d007741206d8d40ffe49f1d034eef4d	.claude/hooks/lint-edited-file.sh	skills/wiring-fast-feedback/scripts/lint-edited-file.sh
+sha256	4ba50caa355fad9a3c6a23f214d4d008709cf68f525e69e2c48e06cb9830c9d8	.cothon/bin/adapters/ci/github-actions/ci.sh	adapters/ci/github-actions/ci.sh
+sha256	8c1bacc4b94643b6847ba607c9d06f5b08e1784b4eb83bd61a0186bae61b66ae	.cothon/bin/adapters/ci/github-actions/cothon.yml	adapters/ci/github-actions/cothon.yml
+sha256	6839a300d48d35ac8f470fc2db33027aee5b9ee1d017316c7a8f76c46e151f97	.cothon/bin/adapters/tooling/reference/gitleaks.pin	adapters/tooling/reference/gitleaks.pin
+sha256	6145ffdfd92612f7b05833da295c5621a9fe5280acbb80cccee772a667ee1a2c	.cothon/bin/adapters/tooling/reference/identite.tsv	adapters/tooling/reference/identite.tsv
+sha256	94d0b943c637f0dc74d71b188f3cf94a48f5c93426e3ad2a0e2ceba5a1ccf864	.cothon/bin/adapters/tooling/reference/paquets.tsv	adapters/tooling/reference/paquets.tsv
+sha256	69564087da04faf3ffba515840b3473e60c0f50cb3e312c21d4a26e3752ba0f8	.cothon/bin/adapters/tooling/reference/presets.tsv	adapters/tooling/reference/presets.tsv
+sha256	7b87f770e4ad4f453ca46737fb0cdf05ec5c7777e21198efb2db5e5b55253219	.cothon/bin/adapters/tooling/reference/qualite.sh	adapters/tooling/reference/qualite.sh
+sha256	0062f8b282be30e63bfff012595659abe303e4e2162933caa58b24d263b49630	.cothon/bin/ci.sh	scripts/ci.sh
+sha256	ea231e9fdfc996e44125739b75d318a91d73e466fb9a5ce7b5aa132c584a5218	.cothon/bin/new-violations.sh	scripts/new-violations.sh
+sha256	009ef198d1c37579d31ed161bfe8b905f4433a8e14d6c03d323376745a1ca696	.cothon/bin/prove-identity.sh	scripts/prove-identity.sh
+sha256	41352e3dcd8a6029a50ee3bb3227ba55d947b60a4a1dae1cd49614fbcf17383e	.cothon/bin/quality-check.sh	scripts/quality-check.sh
+sha256	16e258b87452cf002464635ec0c07bd7e0ee7dc4862e8890c8faa211bcc30b5b	.cothon/presets.lock	-
+sha256	ffa2e64e800842a8dff2f56290fa566c41836045f9e7c19b4601e43527df0897	.cothon/presets/oxlint/base.json	presets/oxlint/base.json
+sha256	61e5299a92f15e69a40483c3ed1f956a07b3b39c8faf1cd8615af0c9e9f05e8d	.cothon/presets/oxlint/qualite.json	presets/oxlint/qualite.json
+sha256	f89bee8f88023654910b486d5cf71c52e55e95345ca5dd12922df6ac476e0785	.cothon/presets/typescript/strict.json	presets/typescript/strict.json
+sha256	f9209757d0f1ecafd1c7d3da1fff11f3159f208ab6d09c98670eb4ad6957b203	.github/pull_request_template.md	skills/setting-up-docs/templates/pull_request_template.md
+sha256	3b880e8a8b5230c5f309c4209090fe67b33125f70f223ff2d6c4b65bfb055fdc	.oxfmtrc.json	presets/oxfmt/base.json
+sha256	bfd220788190c65838ebb034acf32820321be03926667cbf92b003f06cde4eca	docs/factory/COTHON.md	skills/setting-up-docs/templates/cothon.md
+sha256	30001bb384b7f284209140f953d0dd146af01a13c89d3d89d50a3a8ba093d791	lefthook.yml	presets/lefthook/base.yml
+sha256	d86ed217080b60f48b4c5e87e3e4d9b51b8eec459fc0d4634b59d540046101fe	test/tools/check-docs.sh	skills/setting-up-docs/scripts/check-docs.sh
