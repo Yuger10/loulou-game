@@ -88,6 +88,7 @@ Faites :
 - `0.18.0-6` : `.codex/**` et `.agents/**` dans les zones sensibles d'`AGENTS.md`, `CODEOWNERS` et `test/tools/sensitive.js` (job `zones sensibles`).
 - `0.18.0-8` : ligne d'interdit du principe 8 dans `AGENTS.md`.
 - `0.18.0-10` : `.github/pull_request_template.md` repris du gabarit (consignes du projet en commentaire sous « Preuves », marqueur `agent-generated: true` gardé) ; ligne de PR d'`AGENTS.md` remplacée.
+- `0.18.0-11` : réglage `delete_branch_on_merge` activé sur GitHub le 2026-12-01 (relu : `true`) ; branches distantes déjà fusionnées laissées en place.
 
 ## Exceptions
 
