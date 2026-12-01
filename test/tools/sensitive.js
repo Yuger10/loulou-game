@@ -24,7 +24,7 @@ const SENSITIVE = [
   /^(sw\.js|manifest\.json|index\.html)$/, // PWA
   /^(js\/slices\.cjs|test\/slices\.test\.js|test\/tools\/boundaries\.js)$/, // garde d'architecture
   /^(package\.json|bun\.lock|bunfig\.toml)$/, // dépendances et chaîne d'approvisionnement
-  /^(\.claude\/|\.mcp\.json$|\.vscode\/)/, // config de l'agent et de l'éditeur (cothon 0.4.0-4)
+  /^(\.claude\/|\.codex\/|\.agents\/|\.mcp\.json$|\.vscode\/)/, // config de l'agent et de l'éditeur (cothon 0.4.0-4, 0.18.0-6)
   /^test\/tools\/sensitive\.js$/, // ce garde lui-même
   /^js\/entities\/character\/characters-art(-s2|-s3|-s3-concert)?\.js$/, // dessins des personnages (saisons 2 et 3 : characters-art-s2.js, characters-art-s3.js, characters-art-s3-concert.js)
 ];
@@ -47,8 +47,17 @@ if (process.argv.includes('--selftest')) {
     ['les dépendances sont sensibles', classify(['package.json', 'bun.lock'], []), { s: 2, p: 0, b: false }],
     [
       "la config de l'agent est sensible",
-      classify(['.claude/settings.json', '.mcp.json', '.vscode/settings.json'], []),
-      { s: 3, p: 0, b: false },
+      classify(
+        [
+          '.claude/settings.json',
+          '.codex/hooks.json',
+          '.agents/skills/x/SKILL.md',
+          '.mcp.json',
+          '.vscode/settings.json',
+        ],
+        [],
+      ),
+      { s: 5, p: 0, b: false },
     ],
     ['le garde lui-même est sensible', classify(['test/tools/sensitive.js'], []), { s: 1, p: 0, b: false }],
     [
