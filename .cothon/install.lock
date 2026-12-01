@@ -23,4 +23,3 @@ sha256	f9209757d0f1ecafd1c7d3da1fff11f3159f208ab6d09c98670eb4ad6957b203	.github/
 sha256	3b880e8a8b5230c5f309c4209090fe67b33125f70f223ff2d6c4b65bfb055fdc	.oxfmtrc.json	presets/oxfmt/base.json
 sha256	5b06f704b904aef4614ffa7b262f4e4771df0335a7b6bcaa04c3decd4d0ed0fa	docs/factory/COTHON.md	skills/setting-up-docs/templates/cothon.md
 sha256	30001bb384b7f284209140f953d0dd146af01a13c89d3d89d50a3a8ba093d791	lefthook.yml	presets/lefthook/base.yml
-sha256	d86ed217080b60f48b4c5e87e3e4d9b51b8eec459fc0d4634b59d540046101fe	test/tools/check-docs.sh	skills/setting-up-docs/scripts/check-docs.sh
