@@ -1605,11 +1605,16 @@ setTimeout(() => {
         !!d.querySelector('[data-season-preview="noel"]') &&
           d.querySelector('[data-season-preview="noel"]').classList.contains('on'),
       );
+      // Hors saison : date du jour figée au 15 juin pendant ce contrôle, qui ne dépend plus du jour où il tourne.
+      ev(
+        'window.__VraieDate = Date; Date = class extends __VraieDate { constructor(...a) { super(...(a.length ? a : [2026, 5, 15])); } static now() { return new __VraieDate(2026, 5, 15).getTime(); } }',
+      );
       ev('closeModal(); setSeasonPreview(null)');
       check(
         'saisons : hors saison, ni neige ni décor',
         !d.body.dataset.season && !d.querySelector('#season-fx .sfx') && !d.querySelector('#view-ile .ss'),
       );
+      ev('Date = window.__VraieDate; setSeasonPreview(null)');
       // anniversaire réglé dans les réglages du joueur, puis fêté
       ev('openPlayerSettings(profiles.current)');
       d.getElementById('pe-bday-d').value = String(new Date().getDate());
