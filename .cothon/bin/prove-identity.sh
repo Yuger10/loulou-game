@@ -19,6 +19,17 @@ DIFF_MAX=200
 
 blocked() { printf 'prove-identity : BLOQUÉ : %s\n' "$1" >&2; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# Remplacement littéral, portable de bash 3.2 à 5.2 : sous 3.2, des guillemets dans la valeur d'un remplacement
+# global restent du texte ; sous 5.2, un & non protégé y vaut le motif. Écrit dans la variable $1 le texte $2
+# où chaque {$3} devient $4. Avance sur la partie restante : une valeur qui contient le motif ne boucle pas.
+lit_replace() {
+  local lr_rest="$2" lr_out="" lr_m="{$3}"
+  while [[ "$lr_rest" == *"$lr_m"* ]]; do
+    lr_out="$lr_out${lr_rest%%"$lr_m"*}$4"
+    lr_rest="${lr_rest#*"$lr_m"}"
+  done
+  printf -v "$1" '%s' "$lr_out$lr_rest"
+}
 
 # Table des mesures de l'adaptateur déclaré par le projet (spec coeur-hexagonal, D10 et D11), sans commentaires :
 # une ligne par mesure, <config> <sortie> <binaire> <genre> <arguments> séparés par une tabulation.
@@ -71,12 +82,12 @@ run_measure() {
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
     # Découpe aux espaces d'abord, puis remplacement mot par mot, entre guillemets : un chemin garde ses espaces et ses &.
-    local c="${f//\//--}" w=() i
-    dest="${sortie//\{chemin\}/"$c"}"
+    local c="${f//\//--}" w=() i x
+    lit_replace dest "$sortie" chemin "$c"
     cmd=(); [[ "$bin" == - ]] || cmd=("$PROJ/node_modules/.bin/$bin")
     if [[ "$args" != - ]]; then
       read -r -a w <<< "$args"
-      for i in "${!w[@]}"; do w[i]="${w[i]//\{fichier\}/"$f"}"; done
+      for i in "${!w[@]}"; do lit_replace x "${w[i]}" fichier "$f"; w[i]="$x"; done
       cmd+=("${w[@]}")
     fi
     a="${w[*]+"${w[*]}"}"
@@ -245,7 +256,7 @@ compare() {
 selftest() {
   local t ok=0 out p run
   t=$(mktemp -d "${TMPDIR:-/tmp}/prove-identity-selftest.XXXXXX") || exit 2
-  p="$t/p"; mkdir -p "$p/.cothon/bin/adapters/tooling/factice" "$p/.cothon/probes/src/sonde" "$p/node_modules/.bin" "$p/docs/factory" "$p/m 1"
+  p="$t/p"; mkdir -p "$p/.cothon/bin/adapters/tooling/factice" "$p/.cothon/probes/src/sonde" "$p/node_modules/.bin" "$p/docs/factory" "$p/m &1"
   git -C "$p" init -q . && git -C "$p" config user.email t@t.invalid && git -C "$p" config user.name t
   cp "$0" "$p/.cothon/bin/prove-identity.sh"; run=(bash "$p/.cothon/bin/prove-identity.sh")
   printf '%s\n' '# factice' \
@@ -256,7 +267,7 @@ selftest() {
     $'fmt.json\tfmt-code.txt\tfmt\tcode\t-' \
     $'absent.conf\tabsent.txt\tdiag\tdiagnostics\t-' > "$p/.cothon/bin/adapters/tooling/factice/identite.tsv"
   printf 'Outillage : factice\n' > "$p/docs/factory/COTHON.md"
-  printf 'x\n' > "$p/diag.conf"; printf '{}\n' > "$p/m 1/conf.json"; printf 'h: 1\n' > "$p/hook.yml"
+  printf 'x\n' > "$p/diag.conf"; printf '{}\n' > "$p/m &1/conf.json"; printf 'h: 1\n' > "$p/hook.yml"
   printf '{ "b": 1, "a": 2 }\n' > "$p/fmt.json"; printf 'echo "e.c:1:1: extra"; echo bruit\n' > "$p/.cothon/identity.extra"
   printf 'sonde\n' > "$p/.cothon/probes/src/sonde/zz.c"; printf 'node_modules/\n' > "$p/.gitignore"
   git -C "$p" add -A && git -C "$p" commit -qm base
@@ -268,7 +279,7 @@ selftest() {
   "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1 || { echo "selftest : snapshot échoue"; ok=1; }
   [[ "$(cat "$t/a/diag.txt" 2>/dev/null)" == "$(printf 'a.c:1:1: un\nb.c:2:1: deux\nsrc/sonde/zz.c:1:1: sonde')" ]] || { echo "selftest : diagnostics mal triés ou sonde absente"; ok=1; }
   [[ "$(cat "$t/a/extra-1.txt" 2>/dev/null)" == "e.c:1:1: extra" ]] || { echo "selftest : extra faux"; ok=1; }
-  [[ "$(jq -c . "$t/a/conf--m 1--conf.json" 2>/dev/null)" == '{"y":2,"z":1}' ]] || { echo "selftest : config-json faux (chemin à espace, tri, files)"; ok=1; }
+  [[ "$(jq -c . "$t/a/conf--m &1--conf.json" 2>/dev/null)" == '{"y":2,"z":1}' ]] || { echo "selftest : config-json faux (chemin à espace et &, tri, files)"; ok=1; }
   [[ "$(cat "$t/a/hook.yml" 2>/dev/null)" == "h: 1" ]] || { echo "selftest : bloc extends gardé"; ok=1; }
   [[ "$(jq -c . "$t/a/fmt.json" 2>/dev/null)" == '{"a":2,"b":1}' && "$(cat "$t/a/fmt-code.txt" 2>/dev/null)" == "exit 1" ]] || { echo "selftest : fichier-json ou code faux"; ok=1; }
   [[ "$(cat "$t/a/skipped.txt" 2>/dev/null)" == "absent.txt : absent.conf absent" ]] || { echo "selftest : skipped.txt faux"; ok=1; }

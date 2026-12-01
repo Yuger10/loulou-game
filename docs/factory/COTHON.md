@@ -29,7 +29,7 @@ Barrière qualité : complexite, env, secrets
 
 ## Actions 0.4.0 faites
 
-- `0.4.0-1` : `test/tools/check-docs.sh` recopié (sortie 0/1/2, `--selftest`, noms accentués).
+- `0.4.0-1` : `check-docs.sh` recopié (depuis dans `.cothon/bin/`) (sortie 0/1/2, `--selftest`, noms accentués).
 - `0.4.0-2` : déjà fait avant la 0.4.0 (`"prepare": "lefthook install"`, hook de l'agent sur `Edit|MultiEdit|Write`). Raison : sous bun, on ne compte pas sur le postinstall de lefthook (lefthook 2.2.2 en a un et figure dans la liste de confiance par défaut de bun, mais aucun hook n'était posé) ; `prepare` le garantit, et `.git/hooks/pre-commit` existe bien (vérifié).
 - `0.4.0-3` : `bunfig.toml` avec `minimumReleaseAge = "3d"` ; actions GitHub déjà épinglées par SHA.
 - `0.4.0-4` : `.claude/`, `.mcp.json`, `.vscode/` (et `bunfig.toml`, `test/tools/sensitive.js`) dans les zones sensibles du garde, de `AGENTS.md` et de `CODEOWNERS` (PR #68, approuvée par Amrou).
@@ -52,7 +52,7 @@ Autres vérifications faites à la mise à jour : `check-docs.sh` identique à c
 ## Actions 0.8.0 à 0.9.3
 
 Faites :
-- `0.8.1-1` : `test/tools/check-docs.sh` remplacé par la version de cothon 0.8.1 (ADR `ADR-NNN-titre.md` acceptés, liens des blocs de code ignorés) ; `--selftest` et `bun run docs` passent. Aucune exception à retirer : ce projet n'en avait pas sur ces deux points.
+- `0.8.1-1` : `check-docs.sh` remplacé par la version de cothon 0.8.1 (ADR `ADR-NNN-titre.md` acceptés, liens des blocs de code ignorés) ; `--selftest` et `bun run docs` passent. Aucune exception à retirer : ce projet n'en avait pas sur ces deux points.
 - `0.8.3-1` : champ `epic` dans le `metadata.json` des 14 tracks ouverts : « Saison 3 » (ouverture et 5 îles), « Voix » (voix-partout, voix-naturelle), « Mieux apprendre » (aller-plus-loin, erreurs-expliquees, revision-espacee, bilan-parents), « Squishies » (squishy-boites), « Factory » (typescript-checkjs).
 - `0.8.0`, `0.8.2`, `0.9.0` à `0.9.3` : rien à faire dans le projet (tableau de bord, côté cothon).
 
@@ -83,7 +83,7 @@ Faites :
 
 - `0.16.0-2` : preset `bin/ci` reposé ; le job `zones sensibles` de `ci.yml` (relancé sur `labeled`/`unlabeled`, attendu par `ci-ok`) appelle `ci.sh review-guard`.
 - `0.18.0-2` : `AGENTS.md` interdit de modifier `.codex/` et `.agents/`.
-- `0.18.0-3` : `test/tools/check-docs.sh` actualisé ; il passe (un seul `AGENTS.md`, `CLAUDE.md` = `@AGENTS.md`, pas d'`AGENTS.override.md`).
+- `0.18.0-3` : `check-docs.sh` actualisé ; il passe (un seul `AGENTS.md`, `CLAUDE.md` = `@AGENTS.md`, pas d'`AGENTS.override.md`).
 - `0.18.0-5` : sans objet, ni `make fleet` ni `make board` dans ce fichier, pas de `.github/workflows/cothon.yml`.
 - `0.18.0-6` : `.codex/**` et `.agents/**` dans les zones sensibles d'`AGENTS.md`, `CODEOWNERS` et `test/tools/sensitive.js` (job `zones sensibles`).
 - `0.18.0-8` : ligne d'interdit du principe 8 dans `AGENTS.md`.
@@ -104,4 +104,5 @@ Faites :
 | `0.17.0-2` | Le pass (section 6.4) n'est pas activé : pas de runner à adapter |
 | `0.18.0-1` | Projet sous Claude Code seulement, pas de Codex : pas de rôles Codex à poser |
 | `0.18.0-4`, `.claude/hooks/lint-edited-file.sh` | Hook local gardé : après oxlint, il lance le typecheck du projet (`tsc -p .`, TypeScript 7, ADR 0003, environ 0,1 s), que le hook de cothon n'a pas. À reprendre quand `lint-files.sh` accueillera un ajout local |
+| `.claude/settings.json` (hook de lint) | Pointe toujours vers `.claude/hooks/lint-edited-file.sh`, le hook local gardé ci-dessus ; à repointer vers `.cothon/hooks/` quand l'ajout `tsc` sera reporté dans `.cothon/hooks/lint-files.sh` |
 | `0.18.0-7` | Projet sous Claude Code seulement : le plugin apporte les rôles de revue |

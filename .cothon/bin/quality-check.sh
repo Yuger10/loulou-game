@@ -23,6 +23,17 @@ ENV_BUILTIN=NODE_ENV,CI,TZ,MODE,DEV,PROD,SSR,BASE_URL
 UNIX_RE='^.+:[0-9]+:[0-9]+: .+$'
 
 blocked() { printf 'quality-check : BLOQUÉ : %s\n' "$1" >&2; exit 2; }
+# Remplacement littéral, portable de bash 3.2 à 5.2 : sous 3.2, des guillemets dans la valeur d'un remplacement
+# global restent du texte ; sous 5.2, un & non protégé y vaut le motif. Écrit dans la variable $1 le texte $2
+# où chaque {$3} devient $4. Avance sur la partie restante : une valeur qui contient le motif ne boucle pas.
+lit_replace() {
+  local lr_rest="$2" lr_out="" lr_m="{$3}"
+  while [[ "$lr_rest" == *"$lr_m"* ]]; do
+    lr_out="$lr_out${lr_rest%%"$lr_m"*}$4"
+    lr_rest="${lr_rest#*"$lr_m"}"
+  done
+  printf -v "$1" '%s' "$lr_out$lr_rest"
+}
 note_tool() { [[ -n "${QC_TOOL_FILE:-}" ]] && printf '%s\n' "$1" > "$QC_TOOL_FILE"; return 0; }
 last_err() { grep -v '^[[:space:]]*$' "$TMP/err" 2>/dev/null | tail -1 | cut -c1-160; }
 
@@ -92,7 +103,7 @@ resolve() {
   pm=$(jq -r '.packageManager // empty' package.json 2>/dev/null); pm="${pm%%@*}"
   cmd=$(awk -F'\t' -v pm="$pm" '/^#/ || NF < 2 { next } $1 == pm { print $2; f = 1; exit } $1 == "*" && d == "" { d = $2 } END { if (!f && d != "") print d }' "$ADAPTER/paquets.tsv" 2>/dev/null)
   [[ -n "$cmd" ]] || blocked "$ADAPTER/paquets.tsv : aucune commande ponctuelle pour « ${pm:-aucun gestionnaire} »"
-  cmd="${cmd//\{paquet\}/$pkg}"; cmd="${cmd//\{version\}/$ver}"
+  lit_replace cmd "$cmd" paquet "$pkg"; lit_replace cmd "$cmd" version "$ver"
   read -r -a TOOL <<< "$cmd"
   command -v "${TOOL[0]}" >/dev/null || blocked "${TOOL[0]} absent : impossible de lancer $pkg@$ver"
   TOOL_NAME="$bin@$ver"; note_tool "$TOOL_NAME"
