@@ -82,6 +82,12 @@ Rapport de `bash .cothon/bin/quality-check.sh rapport --project .` sur `origin/m
 
 Preuve que les presets (`oxlint/qualite`, `bin/new-violations`, `bin/quality-check`, `bin/prove-identity`, puis `bin/ci` et les scripts de la 0.13.1 par `adopt-preset.sh --migrate`) ne changent rien à l'outillage : `prove-identity.sh` avant et après, `compare` sortie 0 (lint avec 9 diagnostics de sondes, `tsconfig.json`, lefthook, oxfmt). Sondes : `.cothon/probes/` (ignorées par oxlint et oxfmt au quotidien). Essai sur la flotte : `.cothon/trial.check` (`node test/tools/check.js`).
 
+**Code mort trié (3 décembre 2026)**, rapport sur `origin/main` `efe9e7e` : 88 constats, puis 0.
+
+- 60 constats dans `js/` : aucun code mort. Chaque nom sert dans son fichier, ou est lu par les tests via `ev()` (`test/tools/page.js` regroupe le jeu sans « tree shaking », tous les noms de haut niveau y restent visibles). Seul le mot `export` était en trop : retiré, aucun code supprimé. `isActive`, `hasExplain` et `CRATE_START` ne servent qu'aux tests et portent `lu par les tests`. `listen.js`, qui n'est plus réexporté, reste chargé par `import './listen.js'` dans `js/shared/ui/index.js` (son écouteur s'installe au chargement).
+- `GAME_RENDERERS`, réexporté par `test/voix-ecrans.js` puis exporté par `test/voix-ecrans-jeux.js`, n'était lu par aucun autre fichier : retiré des deux (il sert toujours dans `voix-ecrans-jeux.js`).
+- 27 constats dans `test/explications/harnais.js` et `listes.js` : faux positifs. Ces modules CommonJS sont lus par `h.nom` ou par déstructuration de `h`, ce que knip ne suit pas. Décision : `ignoreIssues` (exports) sur ces deux fichiers dans `knip.json`, et sur eux seulement.
+
 ### Duplication acceptée
 
 Tri des 270 constats de `quality-check.sh duplication` sur `origin/main` `eae8c22` (135 clones, deux constats chacun). Une copie acceptée est exclue de jscpd par `.jscpd.json` (lu par jscpd lui-même : `quality-check.sh` ne passe aucune option d'exclusion), pour que le rapport ne montre que ce qui reste à corriger.
