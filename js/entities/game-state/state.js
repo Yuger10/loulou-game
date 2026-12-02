@@ -349,6 +349,24 @@ function migrate(saved) {
 /** @param {unknown} v @returns {number} un compteur : nombre fini positif, sinon 0 */
 const savedCount = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
 /**
+ * Un dictionnaire enregistré, entrée par entrée : chaque entrée qui est un objet
+ * passe par `clean`, les autres sont retirées ; aucune entrée n'est créée.
+ * @template T
+ * @param {unknown} raw
+ * @param {(entry: Record<string, unknown>) => T} clean
+ * @returns {Record<string, T>}
+ */
+function cleanEach(raw, clean) {
+  /** @type {Record<string, T>} */
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object') continue;
+    out[k] = clean(/** @type {Record<string, unknown>} */ (v));
+  }
+  return out;
+}
+/**
  * Le suivi des mini-jeux, remis en forme : des nombres, des listes, du texte
  * (il s'affiche dans l'espace parents et nourrit le niveau adapté). Les
  * compteurs et `recent` existent toujours (sans eux, l'espace parents plante).
@@ -356,12 +374,7 @@ const savedCount = (v) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0
  * @returns {GameState['skills']}
  */
 function cleanSkills(raw) {
-  /** @type {GameState['skills']} */
-  const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [k, v] of Object.entries(raw)) {
-    if (!v || typeof v !== 'object') continue;
-    const s = /** @type {Record<string, unknown>} */ (v);
+  return cleanEach(raw, (s) => {
     /** @type {SkillRecord} */
     const r = {
       wins: savedCount(s.wins),
@@ -380,9 +393,8 @@ function cleanSkills(raw) {
         .filter((x) => x && typeof x === 'object')
         .map((x) => ({ ok: x.ok === true, e: savedCount(x.e) }));
     if (s.support === true) r.support = true;
-    out[k] = r;
-  }
-  return out;
+    return r;
+  });
 }
 /**
  * Le journal des pauses, remis en forme : une heure HH:MM, un nom d'activité
@@ -391,20 +403,12 @@ function cleanSkills(raw) {
  * @returns {GameState['restLog']}
  */
 function cleanRestLog(raw) {
-  /** @type {GameState['restLog']} */
-  const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [k, v] of Object.entries(raw)) {
-    if (!v || typeof v !== 'object') continue;
-    const d = /** @type {Record<string, unknown>} */ (v);
-    out[k] = {
-      at: typeof d.at === 'string' && /^\d{2}:\d{2}$/.test(d.at) ? d.at : null,
-      activity: typeof d.activity === 'string' && /^[a-z-]+$/.test(d.activity) ? d.activity : null,
-      skipped: d.skipped === true,
-      attempts: savedCount(d.attempts),
-    };
-  }
-  return out;
+  return cleanEach(raw, (d) => ({
+    at: typeof d.at === 'string' && /^\d{2}:\d{2}$/.test(d.at) ? d.at : null,
+    activity: typeof d.activity === 'string' && /^[a-z-]+$/.test(d.activity) ? d.activity : null,
+    skipped: d.skipped === true,
+    attempts: savedCount(d.attempts),
+  }));
 }
 /* ---- les boîtes de rangement des squishies : étiquettes et nettoyage ----
    Une étiquette est `fav` (les préférés : tout y va), une règle `type:valeur`
@@ -516,21 +520,13 @@ function cleanSquishyCrates(raw, owned, shelf) {
  * @returns {GameState['stars']}
  */
 function cleanStars(raw) {
-  /** @type {GameState['stars']} */
-  const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [k, v] of Object.entries(raw)) {
-    if (!v || typeof v !== 'object') continue;
-    const x = /** @type {Record<string, unknown>} */ (v);
-    out[k] = {
-      streak: savedCount(x.streak),
-      open: x.open === true,
-      miss: savedCount(x.miss),
-      won: savedCount(x.won),
-      offered: typeof x.offered === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.offered) ? x.offered : null,
-    };
-  }
-  return out;
+  return cleanEach(raw, (x) => ({
+    streak: savedCount(x.streak),
+    open: x.open === true,
+    miss: savedCount(x.miss),
+    won: savedCount(x.won),
+    offered: typeof x.offered === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.offered) ? x.offered : null,
+  }));
 }
 /**
  * Une partie enregistrée (texte JSON) devenue une partie jouable : migrée vers
