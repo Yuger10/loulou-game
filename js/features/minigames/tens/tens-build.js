@@ -202,4 +202,4 @@ function tensNewQuestion(dd) {
   return picked;
 }
 
-export { tensDigits, tensNewQuestion, tensQty, tensQuestion, tensTraps };
+export { tensDigits, tensNewQuestion, tensQty };

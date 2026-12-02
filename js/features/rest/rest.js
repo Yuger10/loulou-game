@@ -607,13 +607,4 @@ if (typeof document !== 'undefined') {
   setInterval(restTick, 15000);
 }
 
-export {
-  maybeRest,
-  REST_ACTIVITIES,
-  restActive,
-  restLogToday,
-  restRecallYesterday,
-  restTick,
-  restWake,
-  startRestActivity,
-};
+export { maybeRest, restActive, restRecallYesterday };

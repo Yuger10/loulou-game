@@ -10,9 +10,7 @@
 export {
   currentHintQuestion,
   explainClear,
-  explainFor,
   explainShow,
-  hasExplain,
   hintLevel,
   hintNudge,
   hintOrderStep,

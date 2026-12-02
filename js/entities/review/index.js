@@ -9,15 +9,4 @@
 /** @typedef {import('./review.js').CompareParams} CompareParams */
 /** @typedef {import('./review.js').ClockParams} ClockParams */
 /** @typedef {import('./review.js').ReadingParams} ReadingParams */
-export {
-  addDays,
-  addMiss,
-  dayKey,
-  pickDue,
-  REVIEW_MAX,
-  REVIEW_STEPS,
-  reviewAnswer,
-  reviewKey,
-  sanitizeReview,
-  validParams,
-} from './review.js';
+export { addMiss, dayKey, pickDue, reviewAnswer, sanitizeReview, validParams } from './review.js';

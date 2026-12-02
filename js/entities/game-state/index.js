@@ -7,7 +7,6 @@
 /** @typedef {import('./state.js').SquishyCrate} SquishyCrate */
 /** @typedef {import('./state.js').CrateRule} CrateRule */
 export {
-  cleanSquishyCrates,
   crateCriteria,
   crateLabelValid,
   freshState,

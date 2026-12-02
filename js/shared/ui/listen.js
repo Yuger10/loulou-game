@@ -22,6 +22,7 @@ const SKIPPED_TAGS = /^(script|style|svg|template|title)$/i;
  * @param {Element} el
  * @returns {boolean}
  */
+// oxlint-disable-next-line no-unused-vars -- lu par les tests
 function isActive(el) {
   return !!el.closest(ACTIVE_SELECTOR);
 }
@@ -126,5 +127,3 @@ function onTap(e) {
 }
 
 if (typeof document !== 'undefined') document.addEventListener('click', onTap, { capture: true });
-
-export { isActive, listenText };

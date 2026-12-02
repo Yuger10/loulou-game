@@ -118,7 +118,6 @@ function availableCrafted() {
 }
 
 export {
-  ARCHIPELAGO_ORDER,
   ARCHIPELAGOS,
   archipelagoOf,
   archipelagoUnlocked,
@@ -128,7 +127,6 @@ export {
   currentWorld,
   lastOpenedLevel,
   nextLockedWorld,
-  refreshArchipelagos,
   setCurrentWorld,
   shownArchipelagos,
   worldsOf,

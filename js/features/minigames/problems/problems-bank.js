@@ -209,4 +209,4 @@ const PB_STEP_SAY = {
 // « un », « deux »… : la voix compte les objets touchés (10 au plus en concret)
 const PB_COUNT = ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
 
-export { PB_COUNT, PB_OBJECTS, PB_PEOPLE, PB_STEP_SAY, pbEn, pbOne, pbQty, pbStatement, pbStory, pbWords };
+export { PB_COUNT, PB_OBJECTS, PB_PEOPLE, PB_STEP_SAY, pbEn, pbQty, pbStatement, pbStory, pbWords };

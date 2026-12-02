@@ -281,15 +281,4 @@ function pickDue(rv, today, max) {
     .map((x) => x.it);
 }
 
-export {
-  addDays,
-  addMiss,
-  dayKey,
-  pickDue,
-  REVIEW_MAX,
-  REVIEW_STEPS,
-  reviewAnswer,
-  reviewKey,
-  sanitizeReview,
-  validParams,
-};
+export { addMiss, dayKey, pickDue, reviewAnswer, sanitizeReview, validParams };

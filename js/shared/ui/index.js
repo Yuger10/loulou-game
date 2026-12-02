@@ -22,7 +22,8 @@ export {
   stopSpeech,
   voiceOfflineState,
 } from './voice.js';
-export { isActive, listenText } from './listen.js';
+// l'écoute au doigt s'installe au chargement (un écouteur pour tout le jeu)
+import './listen.js';
 export { confetti, giggle, onWrongFeedback, shakeEl, showToast, vibrate, wrongFeedback } from './feedback.js';
 export { closeModal, onModalChange, onModalClose, onModalOpen, openModal, requestCloseModal } from './modal.js';
 export { askConfirm } from './confirm.js';

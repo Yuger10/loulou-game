@@ -78,4 +78,4 @@ for (const key of Object.keys(GAME_RENDERERS)) {
   }
 }
 
-module.exports = { CHOICE_GAMES, GAME_RENDERERS, gameScenarios, startGame };
+module.exports = { CHOICE_GAMES, gameScenarios, startGame };

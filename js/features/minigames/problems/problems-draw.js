@@ -198,4 +198,4 @@ function pbChoices(s, R) {
   return shuffle([s.r, ...lures.slice(0, R.choices - 1)]);
 }
 
-export { pbChoices, pbDraw, pbMake, pbNote, pbStages, pbTuple };
+export { pbChoices, pbDraw, pbNote, pbStages, pbTuple };

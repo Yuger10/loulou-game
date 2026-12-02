@@ -221,4 +221,4 @@ function pbBoxHTML(v, steps, shown) {
     </div>`;
 }
 
-export { pbAddsTokens, pbAfterDraw, pbBarsHTML, pbBoxHTML, pbIsConcrete, pbStepsHTML };
+export { pbAfterDraw, pbBarsHTML, pbBoxHTML, pbIsConcrete, pbStepsHTML };

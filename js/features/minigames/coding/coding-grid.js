@@ -234,4 +234,4 @@ function codingBuildRound(dd, rng = random) {
   return { cfg, grid: full, best: codingBest(full), tries, fallback };
 }
 
-export { CODING_FRIENDS, CODING_OPS, codingBest, codingBuildRound, codingRun };
+export { CODING_OPS, codingBuildRound, codingRun };

@@ -105,6 +105,7 @@ function registerExplain(key, p) {
   EXPLAIN_PROVIDERS[key] = /** @type {ExplainProvider<unknown, unknown>} */ (p);
 }
 /** @param {string} kind */
+// oxlint-disable-next-line no-unused-vars -- lu par les tests
 function hasExplain(kind) {
   return !!EXPLAIN_PROVIDERS[kind];
 }
@@ -573,9 +574,7 @@ onModalChange(() => {
 export {
   currentHintQuestion,
   explainClear,
-  explainFor,
   explainShow,
-  hasExplain,
   hintLevel,
   hintNudge,
   hintOrderStep,
