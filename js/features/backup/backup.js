@@ -207,27 +207,17 @@ function undoRestoreAvailable() {
 /** @param {string} s */
 function utf8ToB64(s) {
   if (typeof TextEncoder !== 'function') return btoa(unescape(encodeURIComponent(s)));
-  const bytes = new TextEncoder().encode(s);
-  let bin = '';
-  // apply accepte un tableau typé (ES5) ; ses types ne veulent que des tableaux
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    bin += String.fromCharCode.apply(
-      null,
-      /** @type {number[]} */ (/** @type {unknown} */ (bytes.subarray(i, i + 0x8000))),
-    );
-  return btoa(bin);
+  return bytesToB64(new TextEncoder().encode(s));
 }
 /** @param {string} b */
 function b64ToUtf8(b) {
-  const bin = atob(b.replace(/\s+/g, ''));
-  if (typeof TextDecoder !== 'function') return decodeURIComponent(escape(bin));
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
+  if (typeof TextDecoder !== 'function') return decodeURIComponent(escape(atob(b.replace(/\s+/g, ''))));
+  return new TextDecoder().decode(b64ToBytes(b));
 }
 /** @param {Uint8Array} bytes */
 function bytesToB64(bytes) {
   let bin = '';
+  // apply accepte un tableau typé (ES5) ; ses types ne veulent que des tableaux
   for (let i = 0; i < bytes.length; i += 0x8000)
     bin += String.fromCharCode.apply(
       null,
