@@ -498,7 +498,6 @@ export {
   checkNewIsland,
   maybeSeasonOpening,
   currentChar,
-  openDecoShop,
   openDialogue,
   renderIslandCard,
   renderLagon,

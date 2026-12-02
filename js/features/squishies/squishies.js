@@ -660,11 +660,9 @@ export {
   squishyOwnedIds,
   squishySeriesAvailable,
   squishySeriesProgress,
-  squishyShelfCount,
   squishyShopState,
   squishyStoredDuplicates,
   squishyTreasureOwned,
-  squishyTreasures,
   grantSquishyTreasure,
   tradeDuplicatesFor,
 };

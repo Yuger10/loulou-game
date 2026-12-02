@@ -258,7 +258,6 @@ function starAfterMission(ok, errors, t) {
 
 export {
   beginStarMission,
-  closeStarDoor,
   endStarMission,
   inStarMission,
   noteStarError,

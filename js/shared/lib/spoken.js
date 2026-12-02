@@ -67,4 +67,4 @@ function toSpoken(text) {
   return elide(s);
 }
 
-export { EMOJI_WORDS, emojiWord, toSpoken };
+export { emojiWord, toSpoken };

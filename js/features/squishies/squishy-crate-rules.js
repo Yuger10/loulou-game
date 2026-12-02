@@ -29,6 +29,7 @@ import {
   squishySeriesAvailable,
 } from './squishies.js';
 
+// oxlint-disable-next-line no-unused-vars -- lu par les tests
 const CRATE_START = 3; // boîtes au départ
 const CRATE_MAX = 8; // boîtes au plus
 const CRATE_SLOTS = 6; // places par boîte
@@ -213,9 +214,7 @@ function crateSetLabel(i, key, age) {
 
 export {
   CRATE_MAX,
-  CRATE_REWARD,
   CRATE_SLOTS,
-  CRATE_START,
   crateAdd,
   crateEmpty,
   crateLabelAllowed,

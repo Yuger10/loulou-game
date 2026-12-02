@@ -160,4 +160,4 @@ function orderSay(q) {
   return `Bonjour ! Je voudrais ${list}, s'il te plaît !`;
 }
 
-export { orderNewQuestion, orderSay, orderSignature };
+export { orderNewQuestion, orderSay };

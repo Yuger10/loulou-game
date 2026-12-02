@@ -121,4 +121,4 @@ function traceBindTouch(pad, finger) {
   listen('touchcancel', () => finger.cancel());
 }
 
-export { TRACE_EVENTS, traceBindPad, traceClearInk };
+export { traceBindPad, traceClearInk };
