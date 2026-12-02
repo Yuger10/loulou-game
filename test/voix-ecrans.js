@@ -20,7 +20,7 @@
    Les mini-jeux sont dans test/voix-ecrans-jeux.js ; les fenêtres à en-tête,
    l'histoire, la pause et les adultes dans test/voix-ecrans-suite.js. */
 
-const { CHOICE_GAMES, GAME_RENDERERS, gameScenarios, startGame } = require('./voix-ecrans-jeux.js');
+const { CHOICE_GAMES, gameScenarios, startGame } = require('./voix-ecrans-jeux.js');
 const { MORE_SCENARIOS } = require('./voix-ecrans-suite.js');
 
 const noop = '() => {}';
@@ -199,4 +199,4 @@ const SCENARIOS = [
 
 const COVERS = [...new Set(SCENARIOS.flatMap((s) => s.covers))];
 
-module.exports = { SCENARIOS, COVERS, CHOICE_GAMES, GAME_RENDERERS, startGame };
+module.exports = { SCENARIOS, COVERS, CHOICE_GAMES, startGame };
