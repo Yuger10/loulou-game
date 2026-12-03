@@ -624,6 +624,20 @@ function squishiesOf(series) {
   return Object.keys(SQUISHIES).filter((id) => SQUISHIES[id].series === series);
 }
 
+/**
+ * Les pointes d'une étoile de squishy (5 branches, pointe en haut), dans un dessin
+ * de 100 de large centré en (50, 54) : la liste `x,y` d'un `<polygon points>`.
+ * @param {number} outer rayon des pointes
+ * @param {number} inner rayon des creux
+ */
+function sqStarPoints(outer, inner) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? inner : outer,
+      a = ((-90 + i * 36) * Math.PI) / 180;
+    return `${(50 + r * Math.cos(a)).toFixed(1)},${(54 + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+}
+
 /** Une couleur : remplissage, contour, et l'adjectif accordé (m. sg., m. pl., f. sg., f. pl.).
  * @type {Record<string, { fill: string, edge: string, adj: string[] }>} */
 const SQ_COLORS = {
@@ -637,6 +651,7 @@ const SQ_COLORS = {
 
 export {
   SQ_COLORS,
+  sqStarPoints,
   SQUISHIES,
   squishiesOf,
   SQUISHY_ISLAND_SERIES,

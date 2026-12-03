@@ -9,7 +9,7 @@
              colonne étoile ») : lire des coordonnées
    Anti-devinette : une mauvaise case relance une AUTRE étagère. */
 import { shelfRound } from '../../../entities/difficulty/index.js';
-import { SQ_COLORS } from '../../../entities/squishy/index.js';
+import { SQ_COLORS, sqStarPoints } from '../../../entities/squishy/index.js';
 import { random, shuffle } from '../../../shared/lib/index.js';
 import { openModal, setHandler, speak } from '../../../shared/ui/index.js';
 import { gameDiff } from '../../adaptive/index.js';
@@ -31,13 +31,6 @@ import {
 import { bindQuit, gameHeader } from '../../screen/index.js';
 
 const SHELF_COLORS = ['rose', 'bleu', 'jaune', 'vert'];
-function shelfStar() {
-  return Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? 20 : 44,
-      a = ((-90 + i * 36) * Math.PI) / 180;
-    return `${(50 + r * Math.cos(a)).toFixed(1)},${(54 + r * Math.sin(a)).toFixed(1)}`;
-  }).join(' ');
-}
 // g : genre du nom (accord de la couleur) ; face : centre du visage
 /** @type {Record<string, { g: string, s: string, art: string, face: number[], el: string }>} */
 const SHELF_SHAPES = {
@@ -50,7 +43,7 @@ const SHELF_SHAPES = {
     el: '<rect x="14" y="16" width="72" height="72" rx="12"/>',
   },
   triangle: { g: 'm', s: 'triangle', art: 'le triangle', face: [50, 66], el: '<polygon points="50,10 92,88 8,88"/>' },
-  etoile: { g: 'f', s: 'étoile', art: "l'étoile", face: [50, 58], el: `<polygon points="${shelfStar()}"/>` },
+  etoile: { g: 'f', s: 'étoile', art: "l'étoile", face: [50, 58], el: `<polygon points="${sqStarPoints(44, 20)}"/>` },
   coeur: {
     g: 'm',
     s: 'cœur',

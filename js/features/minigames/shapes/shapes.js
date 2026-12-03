@@ -6,7 +6,7 @@
    nombre de côtés, nombre de sommets.
    Dessin en SVG, sans image : chaque squishy tient dans un carré 100×100. */
 import { shapesRound } from '../../../entities/difficulty/index.js';
-import { SQ_COLORS } from '../../../entities/squishy/index.js';
+import { SQ_COLORS, sqStarPoints } from '../../../entities/squishy/index.js';
 import { pickRandom, random, shuffle } from '../../../shared/lib/index.js';
 import { openModal, setHandler } from '../../../shared/ui/index.js';
 import { gameDiff } from '../../adaptive/index.js';
@@ -41,13 +41,6 @@ function sqPolygon(n, r, { cx, cy, a0 }) {
   return Array.from({ length: n }, (_, i) => {
     const a = ((a0 + (i * 360) / n) * Math.PI) / 180;
     return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-  }).join(' ');
-}
-function sqStar() {
-  return Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? 21 : 47,
-      a = ((-90 + i * 36) * Math.PI) / 180;
-    return `${(50 + r * Math.cos(a)).toFixed(1)},${(54 + r * Math.sin(a)).toFixed(1)}`;
   }).join(' ');
 }
 
@@ -145,7 +138,7 @@ const SQ_SHAPES = {
     sides: 10,
     vertices: 10,
     face: [50, 58],
-    el: `<polygon points="${sqStar()}"/>`,
+    el: `<polygon points="${sqStarPoints(47, 21)}"/>`,
   },
   coeur: {
     g: 'm',

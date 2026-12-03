@@ -2,6 +2,7 @@
    n'importent que ce fichier (vérifié par test/slices.test.js). */
 export {
   SQ_COLORS,
+  sqStarPoints,
   SQUISHIES,
   squishiesOf,
   SQUISHY_ISLAND_SERIES,

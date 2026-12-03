@@ -104,6 +104,13 @@ Restent 18 constats (9 clones) dans le code du jeu, de vraies copies de logique,
 - Le geste « bonne réponse » d'un mini-jeu à choix (`clock`, `grammar`, `volume`, `calc`, `math`), la progression d'une suite (`calendar`, `puzzle`) et l'étoile en SVG (`shapes`, `shelf`) : la partie commune irait dans le moteur, mais `engine.js` dépasse déjà 300 lignes et la barrière `violations ajoutées` compte un fichier trop long dont le nombre de lignes change comme une violation ajoutée (la clé contient le nombre). Un nouveau module du moteur passe par `js/slices.cjs`, `index.html` et `sw.js` : zones sensibles.
 - `js/features/players/profiles-ui.js` (fiche du nouveau joueur et réglages d'un joueur, boutons « chacun son tour » et « course ») : même limite, le fichier fait 507 lignes.
 
+**Tri du 3 décembre 2026** sur `f42ef04` : 18 constats (9 clones), puis 10 (5 clones).
+
+- Corrigés : l'encodage base64 de `backup.js` (les fonctions texte réutilisent les fonctions octets), les trois nettoyages de `state.js` (boucle commune `cleanEach`), l'étoile de `shapes` et `shelf` (`sqStarPoints` dans `entities/squishy`). Le clone de `profiles-ui.js` n'apparaît plus.
+- Gardés, décision écrite, et visibles dans le rapport (jscpd n'a pas d'exclusion par bloc sans commentaire dans le code) :
+  - `difficulty.js` et `game-types.js` (27 lignes) : deux listes de noms de jeux au sens différent, tous les jeux d'un côté, les jeux sans minuteur de l'autre. Elles se ressemblent parce que chaque nouveau jeu s'ajoute à la fin des deux. En dériver une de l'autre cacherait quel jeu a un minuteur.
+  - Les gestionnaires de toucher des mini-jeux à choix (`clock` avec `grammar` et `volume`, `calc` avec `math`) et de progression d'une suite (`calendar` avec `puzzle`), de 6 à 11 lignes : chaque jeu garde sa réaction à l'erreur (relance d'une nouvelle question, mauvaise réponse dite, chiffre laissé cliquable, règle anti-devinette). Une fonction commune du moteur devrait prendre toutes ces variantes en options et lierait des jeux indépendants pour quelques lignes.
+
 ## Ordre des migrations (une PR chacune)
 
 1. **bun** : `packageManager`, `bun.lock`, scripts en `bun run`, `check` créé.
