@@ -204,15 +204,15 @@ function restAdultBtn() {
 }
 
 /**
+ * Le contenu d'un écran de la pause (choisir, endormie, adultes), ou null pour
+ * une étape inconnue (le voile reste alors tel quel).
  * @param {string} stageName
  * @param {string} [extra]
+ * @returns {string | null}
  */
-function renderVeil(stageName, extra) {
-  const el = veilEl();
-  newVoiceScene(); // chaque écran de la pause est une scène
-  el.dataset.stage = stageName;
+function restStageHTML(stageName, extra) {
   if (stageName === 'choose') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         ${restBuddyHTML(false)}
         <h2>C'est l'heure de la pause</h2>
@@ -228,7 +228,7 @@ function renderVeil(stageName, extra) {
         <div class="rest-foot"><button type="button" class="rest-skip" id="rest-skip">Pas maintenant</button>${restAdultBtn()}</div>
       </div>`;
   } else if (stageName === 'asleep') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         ${restBuddyHTML(true)}
         <h2>À demain !</h2>
@@ -236,7 +236,7 @@ function renderVeil(stageName, extra) {
         <div class="rest-foot">${restAdultBtn()}</div>
       </div>`;
   } else if (stageName === 'adult') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         <h2>🔒 Pour les adultes</h2>
         <div class="rest-adult-menu">
@@ -248,6 +248,18 @@ function renderVeil(stageName, extra) {
         </div>
       </div>`;
   }
+  return null;
+}
+/**
+ * @param {string} stageName
+ * @param {string} [extra]
+ */
+function renderVeil(stageName, extra) {
+  const el = veilEl();
+  newVoiceScene(); // chaque écran de la pause est une scène
+  el.dataset.stage = stageName;
+  const html = restStageHTML(stageName, extra);
+  if (html !== null) el.innerHTML = html;
   bindVeil(el);
   const first = el.querySelector('button');
   if (first)
