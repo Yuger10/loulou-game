@@ -402,8 +402,15 @@ function openBackup() {
     </section>
   `);
   bindQuit();
-  /** @param {string} id */
-  const $ = (id) => document.getElementById(id);
+  bindBackupSave();
+  bindBackupRestore();
+  bindBackupInstall();
+}
+/** @param {string} id */
+const bkEl = (id) => document.getElementById(id);
+/** Enregistrer un fichier, ou copier le code de transfert. */
+function bindBackupSave() {
+  const $ = bkEl;
   setHandler($('bk-export'), 'click', async () => {
     playSound('tap');
     const r = await exportBackupFile();
@@ -431,44 +438,50 @@ function openBackup() {
       showToast('Sélectionnez le code puis copiez-le', '');
     }
   });
-  /** @param {BackupCheck} result */
-  const preview = async (result) => {
-    const box = /** @type {HTMLElement} */ ($('bk-preview'));
-    if (!result.ok) {
-      box.innerHTML = `<p class="bk-err">${result.error}</p>`;
-      return;
-    }
-    const when = result.backup.at
-      ? new Date(result.backup.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-      : 'date inconnue';
-    box.innerHTML = `<div class="bk-confirm"><p>Sauvegarde du <b>${when}</b> :</p>
-      <ul>${result.players.map((p) => `<li>${avatarHTML(p.avatar)} <b>${p.name}</b> — ${p.missions} mission${p.missions > 1 ? 's' : ''}</li>`).join('')}</ul>
-      <p>La partie actuelle de cet appareil sera remplacée (une copie est gardée).</p>
-      <button class="btn-craft danger" id="bk-apply">Remplacer par cette sauvegarde</button></div>`;
-    setHandler($('bk-apply'), 'click', () => {
-      const { failed } = applyBackup(result.backup);
-      playSound(failed ? 'tap' : 'win');
-      closeModal();
-      showToast(
-        failed
-          ? `⚠️ Restauration incomplète : ${failed} partie${failed > 1 ? 's' : ''} non enregistrée${failed > 1 ? 's' : ''} (mémoire pleine ?)`
-          : '✅ Partie restaurée',
-        '', // écran d'adulte : message muet
-      );
-    });
-  };
+}
+/** L'aperçu d'une sauvegarde à restaurer, avec le bouton qui l'applique.
+ * @param {BackupCheck} result */
+async function backupPreview(result) {
+  const $ = bkEl;
+  const box = /** @type {HTMLElement} */ ($('bk-preview'));
+  if (!result.ok) {
+    box.innerHTML = `<p class="bk-err">${result.error}</p>`;
+    return;
+  }
+  const when = result.backup.at
+    ? new Date(result.backup.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'date inconnue';
+  box.innerHTML = `<div class="bk-confirm"><p>Sauvegarde du <b>${when}</b> :</p>
+    <ul>${result.players.map((p) => `<li>${avatarHTML(p.avatar)} <b>${p.name}</b> — ${p.missions} mission${p.missions > 1 ? 's' : ''}</li>`).join('')}</ul>
+    <p>La partie actuelle de cet appareil sera remplacée (une copie est gardée).</p>
+    <button class="btn-craft danger" id="bk-apply">Remplacer par cette sauvegarde</button></div>`;
+  setHandler($('bk-apply'), 'click', () => {
+    const { failed } = applyBackup(result.backup);
+    playSound(failed ? 'tap' : 'win');
+    closeModal();
+    showToast(
+      failed
+        ? `⚠️ Restauration incomplète : ${failed} partie${failed > 1 ? 's' : ''} non enregistrée${failed > 1 ? 's' : ''} (mémoire pleine ?)`
+        : '✅ Partie restaurée',
+      '', // écran d'adulte : message muet
+    );
+  });
+}
+/** Restaurer depuis un fichier, un code collé, ou la copie d'avant la dernière restauration. */
+function bindBackupRestore() {
+  const $ = bkEl;
   setHandler($('bk-file'), 'change', (e) => {
     const files = /** @type {HTMLInputElement} */ (e.target).files;
     const f = files && files[0];
     if (!f) return;
     const rd = new FileReader();
-    setHandler(rd, 'load', () => preview(parseBackupText(String(rd.result || ''))));
-    setHandler(rd, 'error', () => preview({ ok: false, error: 'Impossible de lire ce fichier.' }));
+    setHandler(rd, 'load', () => backupPreview(parseBackupText(String(rd.result || ''))));
+    setHandler(rd, 'error', () => backupPreview({ ok: false, error: 'Impossible de lire ce fichier.' }));
     rd.readAsText(f);
   });
   setHandler($('bk-paste-go'), 'click', async () => {
     playSound('tap');
-    preview(await parseBackupCode(/** @type {HTMLTextAreaElement} */ ($('bk-paste')).value));
+    backupPreview(await parseBackupCode(/** @type {HTMLTextAreaElement} */ ($('bk-paste')).value));
   });
   const undo = $('bk-undo');
   if (undo)
@@ -481,8 +494,12 @@ function openBackup() {
       } catch {
         // copie de secours absente ou abîmée : pas de retour arrière proposé
       }
-      if (r.ok) preview(r);
+      if (r.ok) backupPreview(r);
     });
+}
+/** Installer le jeu, et dire si le navigateur protège la partie. */
+function bindBackupInstall() {
+  const $ = bkEl;
   const inst = $('bk-install');
   if (inst)
     setHandler(inst, 'click', async () => {
