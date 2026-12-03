@@ -248,14 +248,15 @@ function save() {
   if (storageWrite(saveSlot.key(), JSON.stringify(state))) saveSlot.afterSave();
 }
 
-// Migre une sauvegarde d'une ancienne version vers la structure courante
 /**
- * @param {SavedGame} saved
- * @returns {SavedGame}
+ * Les étapes de migration, une par version : l'étape n (rang n - 1) amène une
+ * sauvegarde de la version n - 1 à la version n. Une nouvelle version ajoute
+ * son étape à la fin et augmente SAVE_VERSION.
+ * @type {((saved: SavedGame) => void)[]}
  */
-function migrate(saved) {
-  const v = saved.v || 0;
-  if (v < 1) {
+const SAVE_MIGRATIONS = [
+  // vers v1
+  (saved) => {
     // v0 (jeu v1→v3) : ni profil, ni album, ni quêtes
     saved.name = saved.name || '';
     saved.avatar = saved.avatar || '👧';
@@ -264,14 +265,17 @@ function migrate(saved) {
     saved.albumReward = saved.albumReward || false;
     saved.visited = saved.visited || [];
     saved.decos = saved.decos || [];
-  }
-  if (v < 2) {
+  },
+  // vers v2
+  (saved) => {
     saved.gameCounts = saved.gameCounts || {};
-  }
-  if (v < 3) {
+  },
+  // vers v3
+  (saved) => {
     saved.storySolved = saved.storySolved || {};
-  }
-  if (v < 4) {
+  },
+  // vers v4
+  (saved) => {
     // v52 : l'équipe des compagnons (fermée : une partie déjà au niveau 10
     // verra l'écran d'ouverture au chargement) et le compteur d'indices
     saved.team = saved.team || { open: false, met: [], mates: [], day: null };
@@ -279,8 +283,9 @@ function migrate(saved) {
     Object.values(saved.skills || {}).forEach((sk) => {
       if (sk && sk.hints == null) sk.hints = 0;
     });
-  }
-  if (v < 5) {
+  },
+  // vers v5
+  (saved) => {
     // v53 : la collection de squishies. Rattrapage : une boîte (de la série
     // de l'île) par énigme d'histoire déjà résolue, à ouvrir.
     const sq = saved.squishies || squishyFreshState();
@@ -292,53 +297,75 @@ function migrate(saved) {
         sq.boxes.push(SQUISHY_ISLAND_SERIES[w] || null);
       });
     saved.squishies = sq;
-  }
-  if (v < 6) {
+  },
+  // vers v6
+  (saved) => {
     // v55 : le Ciel des Rêves. Une partie qui a déjà son niveau d'ouverture le verra
     // s'ouvrir au prochain lancement (écran d'ouverture, prologue, chapitre).
     // Les îles visitées (state.visited) couvrent les deux archipels.
     saved.skyIntroSeen = false;
-  }
-  if (v < 7) {
+  },
+  // vers v7
+  (saved) => {
     // v56 : les nouveaux sons : un volume général par joueur, 80 % par défaut
     if (typeof saved.soundVolume !== 'number') saved.soundVolume = 80;
-  }
-  if (v < 8) {
+  },
+  // vers v8
+  (saved) => {
     // une pause qui tient : le journal des pauses (activité choisie, tentatives)
     if (!saved.restLog || typeof saved.restLog !== 'object') saved.restLog = {};
     if (saved.restRecall === undefined) saved.restRecall = null;
-  }
-  if (v < 9) {
+  },
+  // vers v9
+  (saved) => {
     // le Royaume Arc-en-ciel : le grand final de la saison 2 (une fois), et la
     // case « Trésors » de la chambre à squishies
     saved.season2Done = false;
     if (saved.squishies && !Array.isArray(saved.squishies.treasures)) saved.squishies.treasures = [];
-  }
-  if (v < 10) {
+  },
+  // vers v10
+  (saved) => {
     // la Grande Expédition (saison 3) : comme le Ciel, une partie qui a déjà son
     // niveau d'ouverture la verra s'ouvrir au prochain lancement (une seule fois)
     saved.expeditionIntroSeen = false;
-  }
-  if (v < 11) {
+  },
+  // vers v11
+  (saved) => {
     // les boîtes de rangement durables de la chambre à squishies : 3 boîtes vides
     const sq = saved.squishies;
     if (sq && typeof sq === 'object' && !Array.isArray(sq.crates))
       sq.crates = Array.from({ length: CRATE_COUNT_MIN }, crateBlank);
-  }
-  if (v < 12) {
+  },
+  // vers v12
+  (saved) => {
     // Les souvenirs : la file de révision espacée, vide au départ.
     if (!saved.review || typeof saved.review !== 'object') saved.review = { items: [], offered: null };
-  }
-  if (v < 13) {
+  },
+  // vers v13
+  (saved) => {
     // aller plus loin : le défi étoile. Pas de rattrapage du compteur depuis le
     // suivi des jeux : le plafond de l'enfant vit dans son profil, pas ici.
     if (!saved.stars || typeof saved.stars !== 'object') saved.stars = {};
-  }
-  if (v < 14) {
+  },
+  // vers v14
+  (saved) => {
     // le Grand Concert : le grand final de la saison 3 (une fois) ; le xylophone d'or est
     // gagné si et seulement si ce drapeau est vrai
     saved.season3Done = false;
-  }
+  },
+];
+// Migre une sauvegarde d'une ancienne version vers la structure courante
+/**
+ * @param {SavedGame} saved
+ * @returns {SavedGame}
+ */
+function migrate(saved) {
+  const v = saved.v || 0;
+  // même règle qu'une suite de `if (v < n)` : une version illisible ou à virgule
+  // (partie importée) passe par les mêmes étapes qu'avant
+  SAVE_MIGRATIONS.forEach((step, i) => {
+    if (v < i + 1) step(saved);
+  });
   saved.v = SAVE_VERSION;
   return saved;
 }

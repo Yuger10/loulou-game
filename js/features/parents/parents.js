@@ -384,55 +384,14 @@ function openParentSpace(selectedId) {
       ${profiles.list.map((x) => `<button type="button" role="tab" class="ps-tab ${x.id === p.id ? 'on' : ''}" aria-selected="${x.id === p.id}" data-ps="${x.id}">${avatarHTML(x.avatar, x.look)} ${x.name || 'Sans nom'}</button>`).join('')}
     </div>
     <section class="bk-card"><h3>⏱️ Temps de jeu</h3>${playTimeHTML(st)}<p class="bk-help">Seul le temps où l'enfant joue vraiment est compté (pas le jeu laissé ouvert).</p></section>
-    <section class="bk-card"><h3>😴 Pause douce</h3>
-      <p>Après ce temps de jeu dans la journée, les mini-jeux se mettent en pause jusqu'au lendemain. L'île, le sac et l'album restent ouverts.</p>
-      <div class="ps-chips" role="group" aria-label="Durée avant la pause">
-        ${PAUSE_CHOICES.map((m) => `<button type="button" class="ps-chip ${(Number(p.pauseMin) || 0) === m ? 'on' : ''}" data-pause="${m}">${m ? m + ' min' : 'Pas de pause'}</button>`).join('')}
-      </div>
-    </section>
+    ${psPauseCardHTML(p)}
     ${gradeCardHTML(p)}
     ${emit('parents:cards', { st, p }).filter(Boolean).join('')}
-    <section class="bk-card"><h3>📈 Progrès par compétence</h3>${skillsHTML(st, p.age)}
-      <p class="bk-help">« À l'aise » : réussi sans erreur ou presque ces dernières fois. « À travailler » : souvent raté ou beaucoup d'erreurs.</p>
-      <p class="bk-help">Les indices du compagnon (💡) sont comptés pour information : ils ne changent ni les récompenses ni le niveau du jeu.</p>
-      <p class="bk-help">Chaque jeu a son propre niveau : il monte d'un cran après 2 réussites d'affilée presque sans erreur, redescend d'un cran après 2 missions ratées, et ne dépasse jamais celui de l'île ni la classe de l'enfant (ou son âge, sans classe choisie), sauf pendant un défi étoile accepté par l'enfant. Les jeux à travailler reviennent plus souvent.</p></section>
-    <section class="bk-card"><h3>🎉 Fêtes et saisons</h3>
-      <p>Le jeu se décore tout seul : Halloween (20 oct. – 2 nov.), Noël (1er déc. – 6 janv.) et le jour de l'anniversaire de l'enfant (à régler dans ses réglages). Chaque fois, un petit cadeau : un chapeau pour son avatar et quelques pièces.</p>
-      <p class="bk-help">Aperçu (sans cadeau, jusqu'à la fermeture du jeu) :</p>
-      <div class="ps-chips" role="group" aria-label="Aperçu des saisons">
-        ${Object.keys(FETES)
-          .map(
-            (k) =>
-              `<button type="button" class="ps-chip ${seasonPreview() === k ? 'on' : ''}" data-season-preview="${k}">${FETES[k].emoji} ${FETES[k].name}</button>`,
-          )
-          .join('')}
-        <button type="button" class="ps-chip ${!seasonPreview() ? 'on' : ''}" data-season-preview="">Selon la date</button>
-      </div>
-    </section>
-    <section class="bk-card"><h3>⚙️ Réglages</h3>
-      <div class="ps-chips" role="group" aria-label="Musique d'ambiance">
-        <button type="button" class="ps-chip ${st.music ? 'on' : ''}" data-music="1">🎵 Musique d'ambiance</button>
-        <button type="button" class="ps-chip ${st.music ? '' : 'on'}" data-music="0">Pas de musique</button>
-      </div>
-      <p class="bk-help">Une petite musique douce, différente sur chaque île, qui baisse quand la voix parle. L'enfant peut aussi la couper avec le bouton du son, en haut.</p>
-      <div class="ps-volume">
-        <label for="ps-volume">🔊 Volume des sons et de la musique</label>
-        <input type="range" id="ps-volume" min="0" max="100" step="5" value="${psVolumeOf(st)}">
-        <output id="ps-volume-v" for="ps-volume">${psVolumeOf(st)} %</output>
-      </div>
-      <div class="ps-actions">
-        <button class="btn-small" id="ps-backup">💾 Sauvegarde</button>
-        <button class="btn-small ghost" id="ps-player">✏️ Prénom, âge, avatar, compagnon</button>
-      </div>
-    </section>
+    ${psSkillsCardHTML(st, p)}
+    ${psSeasonCardHTML()}
+    ${psSettingsCardHTML(st)}
     ${updateCardHTML()}
-    <section class="bk-card ps-danger"><h3>⚠️ Zone sensible</h3>
-      <p class="bk-help">Ces actions effacent une partie. Elles demandent une double confirmation.</p>
-      <div class="ps-actions">
-        <button class="btn-small danger" id="ps-reset">🔄 Recommencer la partie de ${p.name || 'ce joueur'}</button>
-        ${profiles.list.length > 1 ? `<button class="btn-small danger" id="ps-delete">🗑️ Supprimer ${p.name || 'ce joueur'}</button>` : ''}
-      </div>
-    </section>
+    ${psDangerCardHTML(p)}
   `);
   bindQuit();
   bindUpdateCard();
@@ -462,6 +421,84 @@ function openParentSpace(selectedId) {
       showToast(s ? `${FETES[s].emoji} Aperçu : ${FETES[s].name}` : "Pas de fête aujourd'hui", '');
     }),
   );
+  bindPsSound(p, st);
+  bindPsActions(p);
+}
+/* ---- les cartes de l'espace parents (HTML) ---- */
+/** @param {Profile} p */
+function psPauseCardHTML(p) {
+  return `
+    <section class="bk-card"><h3>😴 Pause douce</h3>
+      <p>Après ce temps de jeu dans la journée, les mini-jeux se mettent en pause jusqu'au lendemain. L'île, le sac et l'album restent ouverts.</p>
+      <div class="ps-chips" role="group" aria-label="Durée avant la pause">
+        ${PAUSE_CHOICES.map((m) => `<button type="button" class="ps-chip ${(Number(p.pauseMin) || 0) === m ? 'on' : ''}" data-pause="${m}">${m ? m + ' min' : 'Pas de pause'}</button>`).join('')}
+      </div>
+    </section>
+`;
+}
+/** @param {PlayerState} st @param {Profile} p */
+function psSkillsCardHTML(st, p) {
+  return `
+    <section class="bk-card"><h3>📈 Progrès par compétence</h3>${skillsHTML(st, p.age)}
+      <p class="bk-help">« À l'aise » : réussi sans erreur ou presque ces dernières fois. « À travailler » : souvent raté ou beaucoup d'erreurs.</p>
+      <p class="bk-help">Les indices du compagnon (💡) sont comptés pour information : ils ne changent ni les récompenses ni le niveau du jeu.</p>
+      <p class="bk-help">Chaque jeu a son propre niveau : il monte d'un cran après 2 réussites d'affilée presque sans erreur, redescend d'un cran après 2 missions ratées, et ne dépasse jamais celui de l'île ni la classe de l'enfant (ou son âge, sans classe choisie), sauf pendant un défi étoile accepté par l'enfant. Les jeux à travailler reviennent plus souvent.</p></section>
+`;
+}
+function psSeasonCardHTML() {
+  return `
+    <section class="bk-card"><h3>🎉 Fêtes et saisons</h3>
+      <p>Le jeu se décore tout seul : Halloween (20 oct. – 2 nov.), Noël (1er déc. – 6 janv.) et le jour de l'anniversaire de l'enfant (à régler dans ses réglages). Chaque fois, un petit cadeau : un chapeau pour son avatar et quelques pièces.</p>
+      <p class="bk-help">Aperçu (sans cadeau, jusqu'à la fermeture du jeu) :</p>
+      <div class="ps-chips" role="group" aria-label="Aperçu des saisons">
+        ${Object.keys(FETES)
+          .map(
+            (k) =>
+              `<button type="button" class="ps-chip ${seasonPreview() === k ? 'on' : ''}" data-season-preview="${k}">${FETES[k].emoji} ${FETES[k].name}</button>`,
+          )
+          .join('')}
+        <button type="button" class="ps-chip ${!seasonPreview() ? 'on' : ''}" data-season-preview="">Selon la date</button>
+      </div>
+    </section>
+`;
+}
+/** @param {PlayerState} st */
+function psSettingsCardHTML(st) {
+  return `
+    <section class="bk-card"><h3>⚙️ Réglages</h3>
+      <div class="ps-chips" role="group" aria-label="Musique d'ambiance">
+        <button type="button" class="ps-chip ${st.music ? 'on' : ''}" data-music="1">🎵 Musique d'ambiance</button>
+        <button type="button" class="ps-chip ${st.music ? '' : 'on'}" data-music="0">Pas de musique</button>
+      </div>
+      <p class="bk-help">Une petite musique douce, différente sur chaque île, qui baisse quand la voix parle. L'enfant peut aussi la couper avec le bouton du son, en haut.</p>
+      <div class="ps-volume">
+        <label for="ps-volume">🔊 Volume des sons et de la musique</label>
+        <input type="range" id="ps-volume" min="0" max="100" step="5" value="${psVolumeOf(st)}">
+        <output id="ps-volume-v" for="ps-volume">${psVolumeOf(st)} %</output>
+      </div>
+      <div class="ps-actions">
+        <button class="btn-small" id="ps-backup">💾 Sauvegarde</button>
+        <button class="btn-small ghost" id="ps-player">✏️ Prénom, âge, avatar, compagnon</button>
+      </div>
+    </section>
+`;
+}
+/** @param {Profile} p */
+function psDangerCardHTML(p) {
+  return `
+    <section class="bk-card ps-danger"><h3>⚠️ Zone sensible</h3>
+      <p class="bk-help">Ces actions effacent une partie. Elles demandent une double confirmation.</p>
+      <div class="ps-actions">
+        <button class="btn-small danger" id="ps-reset">🔄 Recommencer la partie de ${p.name || 'ce joueur'}</button>
+        ${profiles.list.length > 1 ? `<button class="btn-small danger" id="ps-delete">🗑️ Supprimer ${p.name || 'ce joueur'}</button>` : ''}
+      </div>
+    </section>
+`;
+}
+/* ---- les boutons de l'espace parents ---- */
+/** Musique et volume : la partie en cours, ou celle d'un autre joueur.
+ * @param {Profile} p @param {PlayerState} st */
+function bindPsSound(p, st) {
   document.querySelectorAll('[data-music]').forEach((b) =>
     setHandler(b, 'click', () => {
       playSound('tap');
@@ -496,6 +533,10 @@ function openParentSpace(selectedId) {
       storageWrite(profileSaveKey(p.id), JSON.stringify(st));
     }
   });
+}
+/** Sauvegarde, réglages du joueur, et les actions qui effacent une partie.
+ * @param {Profile} p */
+function bindPsActions(p) {
   setHandler(document.getElementById('ps-backup'), 'click', () => {
     playSound('tap');
     openBackup();

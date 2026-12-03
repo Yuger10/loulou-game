@@ -204,15 +204,15 @@ function restAdultBtn() {
 }
 
 /**
+ * Le contenu d'un écran de la pause (choisir, endormie, adultes), ou null pour
+ * une étape inconnue (le voile reste alors tel quel).
  * @param {string} stageName
  * @param {string} [extra]
+ * @returns {string | null}
  */
-function renderVeil(stageName, extra) {
-  const el = veilEl();
-  newVoiceScene(); // chaque écran de la pause est une scène
-  el.dataset.stage = stageName;
+function restStageHTML(stageName, extra) {
   if (stageName === 'choose') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         ${restBuddyHTML(false)}
         <h2>C'est l'heure de la pause</h2>
@@ -228,7 +228,7 @@ function renderVeil(stageName, extra) {
         <div class="rest-foot"><button type="button" class="rest-skip" id="rest-skip">Pas maintenant</button>${restAdultBtn()}</div>
       </div>`;
   } else if (stageName === 'asleep') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         ${restBuddyHTML(true)}
         <h2>À demain !</h2>
@@ -236,7 +236,7 @@ function renderVeil(stageName, extra) {
         <div class="rest-foot">${restAdultBtn()}</div>
       </div>`;
   } else if (stageName === 'adult') {
-    el.innerHTML = `${restNightHTML()}
+    return `${restNightHTML()}
       <div class="rest-box">
         <h2>🔒 Pour les adultes</h2>
         <div class="rest-adult-menu">
@@ -248,6 +248,18 @@ function renderVeil(stageName, extra) {
         </div>
       </div>`;
   }
+  return null;
+}
+/**
+ * @param {string} stageName
+ * @param {string} [extra]
+ */
+function renderVeil(stageName, extra) {
+  const el = veilEl();
+  newVoiceScene(); // chaque écran de la pause est une scène
+  el.dataset.stage = stageName;
+  const html = restStageHTML(stageName, extra);
+  if (html !== null) el.innerHTML = html;
   bindVeil(el);
   const first = el.querySelector('button');
   if (first)
@@ -355,45 +367,52 @@ function startRestActivity(key) {
     return;
   }
   el.dataset.stage = 'activity';
-  if (key === 'breathe') {
-    el.innerHTML = `${restNightHTML()}
-      <div class="rest-box">
-        <h2>${a.emoji} ${a.label}</h2>
-        <div class="rest-grisou" aria-hidden="true">${grisouSVG(6)}</div>
-        <p class="rest-say" id="rest-phase">${a.intro}</p>
-        <div class="rest-progress" aria-hidden="true"><i></i></div>
-      </div>`;
-    // respirer : l'activité a son nombre de respirations (`breaths`)
-    speak(/** @type {string} */ (a.intro));
-    const g = /** @type {HTMLElement} */ (el.querySelector('.rest-grisou')),
-      phase = /** @type {HTMLElement} */ (el.querySelector('#rest-phase')),
-      bar = /** @type {HTMLElement} */ (el.querySelector('.rest-progress i'));
-    const CYCLE = 8000;
-    for (let i = 0; i < /** @type {number} */ (a.breaths); i++) {
-      restLater(
-        () => {
-          g.classList.add('inhale');
-          g.classList.remove('exhale');
-          phase.textContent = 'On inspire…';
-          speak('On inspire…');
-          bar.style.width = `${Math.round(((i + 0.5) / /** @type {number} */ (a.breaths)) * 100)}%`;
-        },
-        1500 + i * CYCLE,
-      );
-      restLater(
-        () => {
-          g.classList.add('exhale');
-          g.classList.remove('inhale');
-          phase.textContent = 'On souffle…';
-          speak('On souffle…');
-          bar.style.width = `${Math.round(((i + 1) / /** @type {number} */ (a.breaths)) * 100)}%`;
-        },
-        1500 + i * CYCLE + CYCLE / 2,
-      );
-    }
-    restLater(() => finishRestActivity(key), 1500 + /** @type {number} */ (a.breaths) * CYCLE);
-    return;
+  if (key === 'breathe') restBreathe(key, a, el);
+  else restGuidedSteps(key, a, el);
+}
+/** Respirer avec Grisou : inspirer, souffler, autant de fois que `breaths`.
+ * @param {string} key @param {RestActivity} a @param {HTMLElement} el */
+function restBreathe(key, a, el) {
+  el.innerHTML = `${restNightHTML()}
+    <div class="rest-box">
+      <h2>${a.emoji} ${a.label}</h2>
+      <div class="rest-grisou" aria-hidden="true">${grisouSVG(6)}</div>
+      <p class="rest-say" id="rest-phase">${a.intro}</p>
+      <div class="rest-progress" aria-hidden="true"><i></i></div>
+    </div>`;
+  // respirer : l'activité a son nombre de respirations (`breaths`)
+  speak(/** @type {string} */ (a.intro));
+  const g = /** @type {HTMLElement} */ (el.querySelector('.rest-grisou')),
+    phase = /** @type {HTMLElement} */ (el.querySelector('#rest-phase')),
+    bar = /** @type {HTMLElement} */ (el.querySelector('.rest-progress i'));
+  const CYCLE = 8000;
+  for (let i = 0; i < /** @type {number} */ (a.breaths); i++) {
+    restLater(
+      () => {
+        g.classList.add('inhale');
+        g.classList.remove('exhale');
+        phase.textContent = 'On inspire…';
+        speak('On inspire…');
+        bar.style.width = `${Math.round(((i + 0.5) / /** @type {number} */ (a.breaths)) * 100)}%`;
+      },
+      1500 + i * CYCLE,
+    );
+    restLater(
+      () => {
+        g.classList.add('exhale');
+        g.classList.remove('inhale');
+        phase.textContent = 'On souffle…';
+        speak('On souffle…');
+        bar.style.width = `${Math.round(((i + 1) / /** @type {number} */ (a.breaths)) * 100)}%`;
+      },
+      1500 + i * CYCLE + CYCLE / 2,
+    );
   }
+  restLater(() => finishRestActivity(key), 1500 + /** @type {number} */ (a.breaths) * CYCLE);
+}
+/** Bouger, yoga : les étapes guidées (`steps`), une toutes les REST_STEP_SEC secondes.
+ * @param {string} key @param {RestActivity} a @param {HTMLElement} el */
+function restGuidedSteps(key, a, el) {
   // bouger, yoga : 3 étapes guidées (`steps`)
   speak(/** @type {string} */ (a.intro));
   /** @param {number} i */
@@ -440,6 +459,12 @@ function finishRestActivity(key, idea) {
 /* ---- les boutons du voile ---- */
 /** @param {HTMLElement} el */
 function bindVeil(el) {
+  bindVeilChild(el);
+  bindVeilAdult(el);
+}
+/** Choisir une activité, « pas maintenant », et la porte des adultes.
+ * @param {HTMLElement} el */
+function bindVeilChild(el) {
   el.querySelectorAll('[data-rest-act]').forEach((b) =>
     setHandler(b, 'click', () => {
       playSound('tap');
@@ -479,15 +504,21 @@ function bindVeil(el) {
         },
       );
     });
-  /** @param {number} min */
-  const addMin = (min) => {
-    const k = todayKey();
-    const cur = state.pauseExtra && state.pauseExtra.date === k ? state.pauseExtra.min : 0;
-    state.pauseExtra = { date: k, min: cur + min };
-    save();
-    restWake();
-    showToast(min >= 24 * 60 ? "🌞 Plus de pause aujourd'hui" : `⏱️ ${min} minutes de plus`, '');
-  };
+}
+/** Des minutes de jeu en plus aujourd'hui (une journée entière : plus de pause).
+ * @param {number} min */
+function restAddMinutes(min) {
+  const k = todayKey();
+  const cur = state.pauseExtra && state.pauseExtra.date === k ? state.pauseExtra.min : 0;
+  state.pauseExtra = { date: k, min: cur + min };
+  save();
+  restWake();
+  showToast(min >= 24 * 60 ? "🌞 Plus de pause aujourd'hui" : `⏱️ ${min} minutes de plus`, '');
+}
+/** Le menu des adultes : du temps en plus, changer de joueur, retour.
+ * @param {HTMLElement} el */
+function bindVeilAdult(el) {
+  const addMin = restAddMinutes;
   const on10 = el.querySelector('#rest-add10');
   if (on10) setHandler(on10, 'click', () => addMin(10));
   const on30 = el.querySelector('#rest-add30');
