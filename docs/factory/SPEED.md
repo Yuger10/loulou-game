@@ -88,6 +88,13 @@ Preuve que les presets (`oxlint/qualite`, `bin/new-violations`, `bin/quality-che
 - `GAME_RENDERERS`, réexporté par `test/voix-ecrans.js` puis exporté par `test/voix-ecrans-jeux.js`, n'était lu par aucun autre fichier : retiré des deux (il sert toujours dans `voix-ecrans-jeux.js`).
 - 27 constats dans `test/explications/harnais.js` et `listes.js` : faux positifs. Ces modules CommonJS sont lus par `h.nom` ou par déstructuration de `h`, ce que knip ne suit pas. Décision : `ignoreIssues` (exports) sur ces deux fichiers dans `knip.json`, et sur eux seulement.
 
+**Complexité, 3 décembre 2026** sur `3210cdb` : 89 constats, puis 82. Les six fonctions trop longues du jeu sont découpées dans leur propre fichier, code déplacé tel quel : `openParentSpace`, `openBackup`, `renderVeil`, `startRestActivity`, `bindVeil`, et `migrate`, devenue une table d'étapes `SAVE_MIGRATIONS` (une par version, même règle `v < n`). Ce qui reste, et pourquoi :
+
+- 30 fichiers du jeu de plus de 300 lignes : chaque découpe crée un module (`js/slices.cjs`, puis `bun run sync` régénère `index.html` et `sw.js`), à faire fichier par fichier dans des PR à part. La barrière empêche déjà tout nouveau constat.
+- Les dessins des personnages (`characters-art.js`, `characters-art-s2.js`, 8 constats) : on n'y touche pas sans demande explicite d'Amrou (AGENTS.md).
+- `.claude/hooks/guard-resources.js` (3) et `js/slices.cjs` (1) : la garde des ressources et la garde d'architecture, zones protégées.
+- Les tests (41 constats) : une suite se lit d'un bout à l'autre, et un refactor ne modifie pas les tests.
+
 ### Duplication acceptée
 
 Tri des 270 constats de `quality-check.sh duplication` sur `origin/main` `eae8c22` (135 clones, deux constats chacun). Une copie acceptée est exclue de jscpd par `.jscpd.json` (lu par jscpd lui-même : `quality-check.sh` ne passe aucune option d'exclusion), pour que le rapport ne montre que ce qui reste à corriger.
