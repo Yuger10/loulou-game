@@ -7,9 +7,14 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+# Un run n'en annule un autre que s'il porte un nouveau commit (push sur main, synchronize sur une PR).
+# Une étiquette posée ou retirée (labeled, unlabeled), une ouverture (opened, ou `gh pr create --label`
+# qui envoie opened et labeled à la fois) attendent la fin du run en cours au lieu de l'annuler : un run
+# annulé sur le même commit laissait un `ci-ok` en échec (jobs `cancelled`) qui bloquait la PR jusqu'à
+# sa relance (#119, #122, #123). `ci-ok` reste strict : un job annulé est toujours un échec.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event.action == 'synchronize' }}
 permissions:
   contents: read
 
