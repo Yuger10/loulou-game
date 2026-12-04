@@ -121,7 +121,7 @@ Faites :
 - `0.19.0-16` : seule citation d'un checkout de cothon, la commande des métriques de `docs/factory/METRICS.md`, passée à `<checkout>/plugin/skills/measuring-the-factory/…`.
 - `0.19.0-24` : déjà fait, `package.json` appelle `bash .cothon/bin/check-docs.sh` (scripts `docs` et `selftest`) et aucune ancienne copie ne reste. Son `--selftest` quitte `bun run selftest` : depuis `0.19.0-14`, il demande un checkout de cothon et sort 2 ailleurs.
 
-Restent à faire : `0.19.0-3` (clé de signature, `.cothon/allowed_signers`, `.cothon/approvers`, label `ci:full`, lignes `Budget CI` à `Méthode de fusion` : à la main, par Amrou) et `0.19.0-4` (jobs `proof` et `check` dans le workflow, qui dépendent de la clé de `0.19.0-3` ; le workflow reste `ci.yml`, exception `0.13.0-1`). `Version` reste donc à 0.18.0.
+Restent à faire : l'action 3 de la 0.19.0 (clé de signature, `.cothon/allowed_signers`, `.cothon/approvers`, label `ci:full`, lignes `Budget CI` à `Méthode de fusion` : à la main, par Amrou) et l'action 4 (jobs `proof` et `check` dans le workflow, qui dépendent de la clé de l'action 3 ; le workflow reste `ci.yml`, exception `0.13.0-1`). `Version` reste donc à 0.18.0.
 
 ## Exceptions
 
