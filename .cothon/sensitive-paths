@@ -1,0 +1,30 @@
+# Chemins sensibles du projet, en plus des défauts de cothon et de l'adaptateur de CI (docs/reference/check-local.md).
+# Un pathspec git :(glob) par ligne ; `**/` en tête vaut aussi à la racine, `*` ne traverse pas `/`. Lu sur la base :
+# une PR qui touche un de ces chemins demande l'approbation humaine (forge-labels : le label human:approved).
+# Mêmes zones que test/tools/sensitive.js et CODEOWNERS (AGENTS.md, « Zones sensibles » et « zones protégées »).
+AGENTS.md
+CLAUDE.md
+.github/**
+.claude/**
+.codex/**
+.agents/**
+.mcp.json
+.vscode/**
+.cothon/**
+lefthook.yml
+test/holdout/**
+js/entities/game-state/**
+js/features/backup/**
+js/features/rest/**
+js/features/parents/**
+sw.js
+manifest.json
+index.html
+js/slices.cjs
+test/slices.test.js
+test/tools/boundaries.js
+test/tools/sensitive.js
+package.json
+bun.lock
+bunfig.toml
+js/entities/character/characters-art*.js

@@ -1,0 +1,5 @@
+# Identités qui approuvent une PR sensible, une par ligne, au sens de l'adaptateur d'approbation (forge-labels :
+# logins qui posent le label human:approved) ; lu sur la base par ship. Sans ligne, le défaut de l'adaptateur
+# (forge-labels : le propriétaire du dépôt). Seul : ton login.
+AmrouOUNI
+Yuger10

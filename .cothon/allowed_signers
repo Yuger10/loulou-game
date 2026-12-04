@@ -1,0 +1,13 @@
+# Signataires des preuves du check local et des traces de fusion, rangées par le port proof (défaut : git-refs).
+# Lu sur la branche de base par .cothon/bin/attest.sh verify : une PR ne s'ajoute jamais elle-même. Format
+# ALLOWED SIGNERS de ssh-keygen(1), une ligne par clé :
+#   <principal> namespaces="cothon-attest,cothon-ship" <type> <clé publique> [commentaire]
+# Une clé par usage et par machine ou environnement, jamais la clé d'accès à la forge. Namespaces : cothon-attest
+# (preuve du check), cothon-ship (trace de fusion) ; une clé d'agent n'a que cothon-attest, elle ne signe jamais une
+# fusion. Exemples (clés fictives, à ne pas copier) :
+#   mon-login namespaces="cothon-attest,cothon-ship" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... moi@poste
+#   agent-cloud-projet namespaces="cothon-attest" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... agent cloud
+# Aucune clé n'est inventée : chaque signataire ajoute sa ligne par une PR sensible (revue humaine) ; retirer la
+# ligne révoque la clé. Détail : docs/reference/check-local.md du paquet cothon, « Clés de signature ».
+# AmrouOUNI : clé dédiée ~/.ssh/cothon_sign du Mac (même ligne que dans cothon et quille).
+AmrouOUNI namespaces="cothon-attest,cothon-ship" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDjUsDx5uSkDuUaRirjyvszWbFARabdvHfkN85qWew0X cothon-sign AmrouOUNI mac

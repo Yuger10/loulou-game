@@ -7,7 +7,8 @@ Jeu éducatif en français pour une enfant de 6 ans (mathématiques, lecture, lo
 - Installer : `bun install` (installe aussi le hook git). **bun seulement** : npm, yarn et pnpm sont interdits, `check` échoue si leur lockfile apparaît.
 - Vérifier avant de terminer : `bun run check` (obligatoire, doit passer) : garde des lockfiles, lint et format, docs, tests en parallèle (environ 20 s).
 - Tests ciblés : `bun run test jardin` (filtre sur le nom des suites).
-- Avant une PR : `bun run verify` (`check` puis les tests holdout de `test/holdout/`). La CI GitHub lance la même chose ; `ci-ok` doit être vert pour merger.
+- Avant une PR : `bun run verify` (`check` puis les tests holdout de `test/holdout/`). Le hook `pre-push` relance `bun run verify` et signe sa preuve (`.cothon/bin/attest.sh`) ; la CI GitHub (`.github/workflows/cothon.yml`, jobs `check-*`) relance tout sur chaque PR, puisque le projet a un holdout.
+- Fusionner une PR : seulement `bash .cothon/bin/ship.sh <n>`, depuis un checkout propre de la branche par défaut à jour (`git fetch origin && git switch --detach origin/main`), sur la phrase explicite de l'humain (`--dry-run` pour voir).
 - Contrat de sortie de `check`, `verify` et des scripts : `0` réussi, `1` échec, `2` bloqué (un outil n'a pas pu tourner) ; bloqué n'est jamais une réussite. Les scripts non triviaux ont un `--selftest` (`bun run selftest`).
 - Types : `bun run typecheck` (TypeScript 7 vérifie le JavaScript en mode **strict**, [ADR 0003](docs/adr/0003-typescript.md), 0,1 s), déjà dans `check` et dans le hook de l'agent.
 - Mettre en forme : `bun run format` (le hook de l'agent et le commit le font déjà).

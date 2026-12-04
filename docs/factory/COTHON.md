@@ -1,6 +1,6 @@
 # cothon dans ce projet
 
-Version : 0.18.0
+Version : 0.19.0
 Appliqué le : 2026-11-26
 Profil : petit projet, script, jeu HTML (playbook 9) ; étapes 3 à 5 hors profil (ADR 0006)
 Étapes installées : 0, 1, 2
@@ -13,6 +13,10 @@ Budget du build : aucun (sans build)
 Lighthouse CI : non
 A11y statique : non
 Barrière qualité : complexite, env, secrets
+Budget CI : 400 min
+Mode CI : local
+Holdout : oui
+Méthode de fusion : squash
 
 `Version` = la dernière version de cothon dont toutes les actions du `CHANGELOG.md` sont faites ou en exception. Retour d'expérience envoyé à la session qui maintient cothon le 2026-11-22.
 
@@ -52,6 +56,7 @@ Barrière qualité : complexite, env, secrets
 - `0.19.0-29` : cothon migrate
 - `0.19.0-30` : cothon migrate
 - `0.19.0-31` : cothon migrate
+- `0.19.0-20` : cothon migrate
 
 ## Actions 0.4.0 faites
 
@@ -121,7 +126,8 @@ Faites :
 - `0.19.0-16` : seule citation d'un checkout de cothon, la commande des métriques de `docs/factory/METRICS.md`, passée à `<checkout>/plugin/skills/measuring-the-factory/…`.
 - `0.19.0-24` : déjà fait, `package.json` appelle `bash .cothon/bin/check-docs.sh` (scripts `docs` et `selftest`) et aucune ancienne copie ne reste. Son `--selftest` quitte `bun run selftest` : depuis `0.19.0-14`, il demande un checkout de cothon et sort 2 ailleurs.
 
-Restent à faire : l'action 3 de la 0.19.0 (clé de signature, `.cothon/allowed_signers`, `.cothon/approvers`, label `ci:full`, lignes `Budget CI` à `Méthode de fusion` : à la main, par Amrou) et l'action 4 (jobs `proof` et `check` dans le workflow, qui dépendent de la clé de l'action 3 ; le workflow reste `ci.yml`, exception `0.13.0-1`). `Version` reste donc à 0.18.0.
+- `0.19.0-3` : clé dédiée `~/.ssh/cothon_sign` du Mac (`git config user.signingkey` du clone) et sa ligne dans `.cothon/allowed_signers` ; `AmrouOUNI` et `Yuger10` (propriétaire du dépôt, `CODEOWNERS`) dans `.cothon/approvers` ; `.cothon/sensitive-paths` repris des zones de `test/tools/sensitive.js` et `CODEOWNERS` ; presets `bin/attest`, `bin/ship`, `bin/proof`, `bin/approval`, `bin/ci-budget` et `bin/forge` (oubliés par `0.19.0-2`, cothon#181) ; script `ci:budget` ; lignes `Budget CI` à `Méthode de fusion` ci-dessus, avec `Holdout : oui` (tests holdout de `test/holdout/`) ; label `ci:full` créé et `ci-budget.sh --apply` lancé le 2026-12-04 (261 min sur 400, 65 % ; variable `COTHON_CI_MODE=full` posée, imposée par le holdout).
+- `0.19.0-4` : `.github/workflows/cothon.yml` repris du gabarit (job `proof` tel quel) ; le job `check` y est découpé en `check-lint`, `check-tests`, `check-zones` et `check-violations`, les jobs parallèles de l'ancien `ci.yml`, supprimé, et sa condition `if:`. Fin de l'exception `0.13.0-1` : plus de `ci-ok`, le check requis de `main` est retiré (la fusion passe par `ship.sh`, playbook 5.1).
 
 ## Exceptions
 
@@ -129,7 +135,6 @@ Restent à faire : l'action 3 de la 0.19.0 (clé de signature, `.cothon/allowed_
 |---|---|
 | `0.3.0-3` | Pas de script d'orchestration : pas de pipeline automatique dans ce projet (ADR 0006) |
 | `0.6.0-1` | L'architecture est déjà décidée et vérifiée : feature slices et modules ES natifs (ADR 0001 et 0002), garde `test/slices.test.js`, `import/no-cycle`. Pas de besoin d'architecture ouvert ; un nouveau besoin passera par une RFC (skill `proposing-architecture`). Décision d'Amrou, 2026-11-22 |
-| `0.13.0-1` | Workflow existant `.github/workflows/ci.yml` gardé au lieu de `cothon.yml` : lint, tests et holdout y sont des jobs parallèles (budget de temps, `SPEED.md`) et `ci-ok`, requis sur `main`, les attend tous. Il appelle `.cothon/bin/ci.sh quality` depuis son job `violations ajoutées` ; pas de `ci.sh check`, qui referait en série ce que les jobs `lint` et `test` font déjà |
 | `0.13.0-3` | Pas de JSX : le jeu écrit son HTML dans des gabarits de chaînes (`js/`), le preset `oxlint/a11y` n'a rien à analyser |
 | `0.15.0-1` | Suivi central seul (`cothon board`, `cothon status`) : pas de statut local ni de cible `status` |
 | `0.16.0-1` | Pas d'exemples d'architecture dans le projet : pas de `bin/examples-index` |
