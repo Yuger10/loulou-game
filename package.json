@@ -18,7 +18,8 @@
     "sw": "node test/tools/sync.js",
     "prepare": "lefthook install",
     "release": "node test/tools/release.js",
-    "voix": "node test/tools/voix.js"
+    "voix": "node test/tools/voix.js",
+    "ci:budget": "bash .cothon/bin/ci-budget.sh"
   },
   "devDependencies": {
     "acorn": "^8.19.0",
