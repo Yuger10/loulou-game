@@ -1,22 +1,130 @@
 # Workflow cothon, exigé dès l'étape 1 (playbook 4.1). Fait partie de l'adaptateur GitHub Actions du port ci
 # (docs/reference/port-ci.md) : chemin et marque d'action non épinglée donnés par « ci.sh info » du même dossier.
-# Copié par l'agent qui installe dans .github/workflows/cothon.yml ; requis par la protection de main.
-# Tout ce qu'il lance est déclaré dans docs/factory/COTHON.md et exécuté par .cothon/bin/ci.sh (preset bin/ci).
-# Actions épinglées par SHA de commit (playbook 5.7) ; pour monter : gh api repos/<org>/<action>/git/ref/tags/<tag>.
-# cothon fleet signale un workflow absent ou un SHA non épinglé (SHA_A_EPINGLER). Un projet bun remplace setup-node par oven-sh/setup-bun, épinglé de même.
+# Copié par l'agent qui installe dans .github/workflows/cothon.yml (docs/reference/check-local.md).
+# Tout ce qu'il lance est déclaré dans docs/factory/COTHON.md et exécuté par les scripts de .cothon/bin/ (presets
+# bin/ci, bin/attest). Actions épinglées par SHA de commit (playbook 5.7) ; pour monter :
+# gh api repos/<org>/<action>/git/ref/tags/<tag>. cothon fleet signale un workflow absent ou un SHA non épinglé
+# (SHA_A_EPINGLER). Un projet bun remplace setup-node par oven-sh/setup-bun, épinglé de même.
+# Deux jobs, jamais sur push (le check a déjà tourné en local, prouvé par une signature) :
+# - proof : un job léger par événement de PR. Il vérifie la preuve signée du check local de la tête
+#   (.cothon/bin/attest.sh) et la garde des zones sensibles, avec le code, les signataires et la liste sensible
+#   de la base : une PR ne se juge pas elle-même. Preuve absente ou invalide : rouge, sauf si la PR porte ci:full
+#   hors mode strict (la CI complète est alors la vérification). Sauté en mode full (COTHON_CI_MODE=full).
+# - check : la CI complète, sur le label ci:full, chaque lundi, à la main, appelée par le workflow de livraison du
+#   projet (workflow_call), et sur chaque PR en mode full. En mode strict (COTHON_CI_MODE=strict ou strict-budget,
+#   posé par ci-budget.sh), seulement à la main et par la livraison.
+# Le workflow de livraison du projet (hors de ce gabarit) commence par la porte de déploiement de check-local.md :
+# checkout avec fetch-depth: 0 (le premier parent du commit, d'où viennent ship.sh, ses voisins et les signataires,
+# manque à un clone superficiel), puis le ship.sh du premier parent, lancé avec verify "<sha>" (trace et preuve
+# par le port proof). Ce workflow est en zone sensible (.github/workflows/**).
+# Pas de macOS ici : un projet qui en a besoin l'ajoute et le note dans les Exceptions de son COTHON.md.
+# Branche, labels et shas sont lus depuis l'événement par jq, jamais interpolés dans un script. Un autre label que
+# human:approved et ci:full crée un run sauté, dans son propre groupe de concurrence : il n'annule rien.
 name: cothon
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  push:
-    branches: [main]
+  schedule:
+    - cron: 0 6 * * 1
+  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      called:
+        description: >-
+          Appel par le workflow de livraison du projet : la CI complète tourne.
+        type: boolean
+        default: true
 concurrency:
-  group: cothon-${{ github.ref }}
+  group: cothon-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'pr' }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  proof:
+    if: >-
+      github.event_name == 'pull_request' && !inputs.called && vars.COTHON_CI_MODE != 'full' &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'human:approved' ||
+      (github.event.label.name == 'ci:full' && !startsWith(vars.COTHON_CI_MODE, 'strict')))
+    # ubuntu-slim : un cœur, trois fois moins cher qu'ubuntu-latest ; bash, git, jq et ssh-keygen présents.
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # worktree de la base, diff base...tête
+          persist-credentials: false
+      - id: proof
+        name: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COTHON_CI_MODE: ${{ vars.COTHON_CI_MODE }}
+        run: |
+          base=$(jq -r '.pull_request.base.sha' "$GITHUB_EVENT_PATH")
+          head=$(jq -r '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+          full=$(jq -r '[.pull_request.labels[]?.name] | index("ci:full") != null' "$GITHUB_EVENT_PATH")
+          [[ "$base" =~ ^[0-9a-f]{40}$ && "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=proof::base ou tête illisible"; exit 1; }
+          git worktree add -q --detach "$RUNNER_TEMP/base" "$base"
+          # Preuve de la tête par le port proof de la base ; absente : attest.sh verify --no-fetch le dit.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          unset GH_TOKEN
+          cd "$RUNNER_TEMP/base"
+          if [[ -f .cothon/bin/proof.sh ]]; then
+            prc=0; COTHON_PROOF_AUTH="basic $auth" bash .cothon/bin/proof.sh get attest "$head" "$RUNNER_TEMP/proof" > /dev/null || prc=$?
+            (( prc == 0 )) || echo "proof : preuve de $head non récupérée (sortie $prc)"
+          else # amorçage : base sans proof.sh
+            git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch -q --no-tags origin \
+              "+refs/cothon/attest/$head:refs/cothon/attest/$head" 2>/dev/null || echo "proof : refs/cothon/attest/$head absente d'origin"
+          fi
+          unset auth
+          if [[ ! -f .cothon/bin/attest.sh || ! -f .cothon/bin/ci.sh ]]; then
+            # Amorçage : ci:full hors mode strict, la CI complète juge ; la garde tourne quand même si la base l'a.
+            if [[ "$full" == true && "$COTHON_CI_MODE" != strict* ]]; then
+              echo "::notice title=proof::amorçage : vérificateur absent de la base ; label ci:full : la CI complète juge cette PR"
+              rc=0
+            else
+              echo "::error title=proof::amorçage : vérificateur absent de la base, label ci:full requis"
+              rc=1
+            fi
+            g=0; [[ ! -f .cothon/bin/ci.sh ]] || bash .cothon/bin/ci.sh review-guard || g=$?
+            # Garde de la base bloquée (sortie 2, version qui ne sait pas lire ce dépôt) : human:approved la remplace.
+            if (( g == 2 )); then
+              if jq -e '[.pull_request.labels[]?.name] | index("human:approved") != null' "$GITHUB_EVENT_PATH" > /dev/null; then
+                echo "::notice title=proof::amorçage : garde de la base indisponible ; label human:approved présent (acteur non vérifié ici : fusion à la main par l'humain)"
+                g=0
+              else
+                echo "::error title=proof::amorçage : garde de la base indisponible, human:approved requis"
+                exit 1
+              fi
+            fi
+            (( g == 0 )) || echo "::error title=proof::zone sensible sans human:approved, ou garde bloquée (sortie $g), voir le journal"
+            exit $(( rc > 0 || g > 0 ))
+          fi
+          rc=0; bash .cothon/bin/attest.sh verify --pr --no-fetch || rc=$?
+          if (( rc == 1 )) && [[ "$full" == true ]]; then
+            if [[ "$COTHON_CI_MODE" == strict* ]]; then
+              echo "::warning title=proof::mode strict ($COTHON_CI_MODE) : le label ci:full ne lance pas la CI complète, il ne remplace pas la preuve"
+            else
+              echo "::notice title=proof::preuve absente ou invalide ; label ci:full : la CI complète est la vérification (ship l'exige verte sur la tête)"
+              rc=0
+            fi
+          fi
+          (( rc == 0 )) || echo "::error title=proof::preuve du check local absente ou invalide pour $head (sortie $rc) : lance cothon attest push depuis une machine avec clé (.cothon/bin/attest.sh push), ou poser le label ci:full"
+          g=0; bash .cothon/bin/ci.sh review-guard || g=$?
+          (( g == 0 )) || echo "::error title=proof::zone sensible sans human:approved, ou garde bloquée (sortie $g), voir le journal"
+          exit $(( rc > 0 || g > 0 ))
   check:
+    # En mode full, la garde de revue tourne ici (proof est sauté) : la pose ou le retrait de human:approved relance.
+    if: >-
+      github.event_name == 'workflow_dispatch' || inputs.called ||
+      (!startsWith(vars.COTHON_CI_MODE, 'strict') && (github.event_name == 'schedule' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
+      (vars.COTHON_CI_MODE == 'full' || contains(github.event.pull_request.labels.*.name, 'ci:full'))) ||
+      (vars.COTHON_CI_MODE == 'full' && github.event.label.name == 'human:approved')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

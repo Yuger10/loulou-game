@@ -11,3 +11,8 @@ pre-commit:
     lint:
       glob: '*.{js,jsx,mjs,cjs,ts,tsx}'
       run: ./node_modules/.bin/oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+pre-push:
+  commands:
+    attest:
+      run: '[ ! -f .cothon/bin/attest.sh ] || bash .cothon/bin/attest.sh record'
+      use_stdin: true

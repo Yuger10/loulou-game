@@ -26,6 +26,32 @@ Barrière qualité : complexite, env, secrets
 - `0.3.0-2` : étiquette `agent` posée sur les PR d'agent (#45 à #66), convention `agent-generated: true` et titres `fix:` dans `AGENTS.md`. Le marqueur est dans le gabarit de PR depuis la PR #68.
 - `0.3.0-4` : bloc calculé par `measuring-the-factory` en tête de `docs/factory/METRICS.md`.
 - `0.18.0-9` : cothon migrate
+- `0.19.0-1` : cothon migrate
+- `0.19.0-2` : cothon migrate
+- `0.19.0-5` : cothon migrate
+- `0.19.0-6` : cothon migrate
+- `0.19.0-7` : cothon migrate
+- `0.19.0-8` : cothon migrate
+- `0.19.0-9` : cothon migrate
+- `0.19.0-10` : cothon migrate
+- `0.19.0-11` : cothon migrate
+- `0.19.0-12` : cothon migrate
+- `0.19.0-13` : cothon migrate
+- `0.19.0-14` : cothon migrate
+- `0.19.0-15` : cothon migrate
+- `0.19.0-17` : cothon migrate
+- `0.19.0-18` : cothon migrate
+- `0.19.0-19` : cothon migrate
+- `0.19.0-21` : cothon migrate
+- `0.19.0-22` : cothon migrate
+- `0.19.0-23` : cothon migrate
+- `0.19.0-25` : cothon migrate
+- `0.19.0-26` : cothon migrate
+- `0.19.0-27` : cothon migrate
+- `0.19.0-28` : cothon migrate
+- `0.19.0-29` : cothon migrate
+- `0.19.0-30` : cothon migrate
+- `0.19.0-31` : cothon migrate
 
 ## Actions 0.4.0 faites
 
@@ -89,6 +115,13 @@ Faites :
 - `0.18.0-8` : ligne d'interdit du principe 8 dans `AGENTS.md`.
 - `0.18.0-10` : `.github/pull_request_template.md` repris du gabarit (consignes du projet en commentaire sous « Preuves », marqueur `agent-generated: true` gardé) ; ligne de PR d'`AGENTS.md` remplacée.
 - `0.18.0-11` : réglage `delete_branch_on_merge` activé sur GitHub le 2026-12-01 (relu : `true`) ; branches distantes déjà fusionnées laissées en place.
+
+## Actions 0.19.0
+
+- `0.19.0-16` : seule citation d'un checkout de cothon, la commande des métriques de `docs/factory/METRICS.md`, passée à `<checkout>/plugin/skills/measuring-the-factory/…`.
+- `0.19.0-24` : déjà fait, `package.json` appelle `bash .cothon/bin/check-docs.sh` (scripts `docs` et `selftest`) et aucune ancienne copie ne reste. Son `--selftest` quitte `bun run selftest` : depuis `0.19.0-14`, il demande un checkout de cothon et sort 2 ailleurs.
+
+Restent à faire : l'action 3 de la 0.19.0 (clé de signature, `.cothon/allowed_signers`, `.cothon/approvers`, label `ci:full`, lignes `Budget CI` à `Méthode de fusion` : à la main, par Amrou) et l'action 4 (jobs `proof` et `check` dans le workflow, qui dépendent de la clé de l'action 3 ; le workflow reste `ci.yml`, exception `0.13.0-1`). `Version` reste donc à 0.18.0.
 
 ## Exceptions
 

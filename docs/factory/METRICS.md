@@ -5,7 +5,7 @@ Deux parties : la **qualité du travail des agents**, calculée par le script de
 Une PR d'agent porte l'étiquette `agent` ou `agent-generated: true` dans son corps ; un correctif est titré `fix:` (ou porte l'étiquette `bug`). Sans eux, rien n'est compté.
 
 ```bash
-bash ~/Desktop/dev/cothon/skills/measuring-the-factory/scripts/factory-metrics.sh --days 7
+bash ~/Desktop/dev/cothon/plugin/skills/measuring-the-factory/scripts/factory-metrics.sh --days 7
 ```
 
 ## Du 2026-11-15 au 2026-11-22
