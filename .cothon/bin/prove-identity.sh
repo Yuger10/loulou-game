@@ -251,57 +251,14 @@ compare() {
   return "$rc"
 }
 
-# Autotest sur un adaptateur factice, copié comme le pose presets.sh : genres de la table, sondes, extra,
-# skipped.txt, compare et refus. Celui des mesures de l'adaptateur par défaut est tenu dans le dépôt cothon.
-selftest() {
-  local t ok=0 out p run
-  t=$(mktemp -d "${TMPDIR:-/tmp}/prove-identity-selftest.XXXXXX") || exit 2
-  p="$t/p"; mkdir -p "$p/.cothon/bin/adapters/tooling/factice" "$p/.cothon/probes/src/sonde" "$p/node_modules/.bin" "$p/docs/factory" "$p/m &1"
-  git -C "$p" init -q . && git -C "$p" config user.email t@t.invalid && git -C "$p" config user.name t
-  cp "$0" "$p/.cothon/bin/prove-identity.sh"; run=(bash "$p/.cothon/bin/prove-identity.sh")
-  printf '%s\n' '# factice' \
-    $'diag.conf\tdiag.txt\tdiag\tdiagnostics\t--unix' \
-    $'conf*.json\tconf--{chemin}\tshow\tconfig-json\t-p {fichier}' \
-    $'hook.yml\thook.yml\thook\tyaml-sans-extends\tdump' \
-    $'fmt.json\tfmt.json\t-\tfichier-json\t-' \
-    $'fmt.json\tfmt-code.txt\tfmt\tcode\t-' \
-    $'absent.conf\tabsent.txt\tdiag\tdiagnostics\t-' > "$p/.cothon/bin/adapters/tooling/factice/identite.tsv"
-  printf 'Outillage : factice\n' > "$p/docs/factory/COTHON.md"
-  printf 'x\n' > "$p/diag.conf"; printf '{}\n' > "$p/m &1/conf.json"; printf 'h: 1\n' > "$p/hook.yml"
-  printf '{ "b": 1, "a": 2 }\n' > "$p/fmt.json"; printf 'echo "e.c:1:1: extra"; echo bruit\n' > "$p/.cothon/identity.extra"
-  printf 'sonde\n' > "$p/.cothon/probes/src/sonde/zz.c"; printf 'node_modules/\n' > "$p/.gitignore"
-  git -C "$p" add -A && git -C "$p" commit -qm base
-  printf '#!/usr/bin/env bash\necho bruit; echo "b.c:2:1: deux"; echo "a.c:1:1: un"\n[[ -f src/sonde/zz.c ]] && echo "src/sonde/zz.c:1:1: sonde"\nexit 1\n' > "$p/node_modules/.bin/diag"
-  printf '#!/usr/bin/env bash\n[[ $# == 2 && -f "$2" ]] || exit 2\necho "{ \\"files\\": [1], \\"z\\": 1, \\"y\\": 2 }"\n' > "$p/node_modules/.bin/show"
-  printf '#!/usr/bin/env bash\nprintf "extends:\\n  - l.yml\\nh: 1\\n"\n' > "$p/node_modules/.bin/hook"
-  printf '#!/usr/bin/env bash\nexit 1\n' > "$p/node_modules/.bin/fmt"
-  chmod +x "$p/node_modules/.bin/"*
-  "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1 || { echo "selftest : snapshot échoue"; ok=1; }
-  [[ "$(cat "$t/a/diag.txt" 2>/dev/null)" == "$(printf 'a.c:1:1: un\nb.c:2:1: deux\nsrc/sonde/zz.c:1:1: sonde')" ]] || { echo "selftest : diagnostics mal triés ou sonde absente"; ok=1; }
-  [[ "$(cat "$t/a/extra-1.txt" 2>/dev/null)" == "e.c:1:1: extra" ]] || { echo "selftest : extra faux"; ok=1; }
-  [[ "$(jq -c . "$t/a/conf--m &1--conf.json" 2>/dev/null)" == '{"y":2,"z":1}' ]] || { echo "selftest : config-json faux (chemin à espace et &, tri, files)"; ok=1; }
-  [[ "$(cat "$t/a/hook.yml" 2>/dev/null)" == "h: 1" ]] || { echo "selftest : bloc extends gardé"; ok=1; }
-  [[ "$(jq -c . "$t/a/fmt.json" 2>/dev/null)" == '{"a":2,"b":1}' && "$(cat "$t/a/fmt-code.txt" 2>/dev/null)" == "exit 1" ]] || { echo "selftest : fichier-json ou code faux"; ok=1; }
-  [[ "$(cat "$t/a/skipped.txt" 2>/dev/null)" == "absent.txt : absent.conf absent" ]] || { echo "selftest : skipped.txt faux"; ok=1; }
-  [[ -e "$p/src" || -n "$(git -C "$p" status --porcelain)" ]] && { echo "selftest : projet modifié par snapshot"; ok=1; }
-  "${run[@]}" snapshot "$t/b" --project "$p" >/dev/null 2>&1
-  "${run[@]}" compare "$t/a" "$t/b" >/dev/null 2>&1 || { echo "selftest : instantanés identiques jugés différents"; ok=1; }
-  printf 'y\n' > "$t/b/diag.txt"
-  out=$("${run[@]}" compare "$t/a" "$t/b" 2>&1); (( $? == 1 )) && grep -qx '✗ diag.txt' <<< "$out" || { echo "selftest : écart non détecté"; ok=1; }
-  "${run[@]}" snapshot "$t/a" --project "$p" >/dev/null 2>&1; (( $? == 2 )) || { echo "selftest : sortie non vide acceptée"; ok=1; }
-  rm "$p/node_modules/.bin/fmt"
-  out=$("${run[@]}" snapshot "$t/c" --project "$p" 2>&1); (( $? == 2 )) && grep -qF 'fmt absent (node_modules/.bin/fmt) alors que fmt.json existe' <<< "$out" || { echo "selftest : binaire absent non bloqué"; ok=1; }
-  printf 'Outillage : Faux Nom\n' > "$p/docs/factory/COTHON.md"
-  out=$("${run[@]}" snapshot "$t/e" --project "$p" 2>&1); (( $? == 2 )) && grep -q "n'est pas un nom d'adaptateur" <<< "$out" || { echo "selftest : nom d'adaptateur invalide accepté"; ok=1; }
-  printf 'Outillage : absent\n' > "$p/docs/factory/COTHON.md"
-  out=$("${run[@]}" snapshot "$t/d" --project "$p" 2>&1); (( $? == 2 )) && grep -qF "adaptateur d'outillage « absent » introuvable" <<< "$out" || { echo "selftest : adaptateur absent non bloqué"; ok=1; }
-  rm -rf "$t"
-  (( ok == 0 )) && echo "prove-identity : selftest ok"
-  exit "$ok"
-}
-
+if [[ "${1:-}" == --selftest ]]; then
+  # L'autotest est tenu par l'atelier de cothon, hors du paquet installé : c'est lui qui dit où (D23).
+  st="${COTHON_SELFTEST_DIR:-}/prove-identity.test.sh"
+  [[ -n "${COTHON_SELFTEST_DIR:-}" && -f "$st" ]] \
+    || { printf '%s : --selftest demande un checkout de cothon (lancé par « cothon check » depuis ce checkout)\n' prove-identity >&2; exit 2; }
+  exec bash "$st"
+fi
 case "${1:-}" in
-  --selftest) selftest ;;
   snapshot) shift; snapshot "$@" ;;
   compare) shift; compare "$@" ;;
   *) blocked "usage : prove-identity.sh snapshot <sortie> [--project <chemin>] | compare <avant> <après> | --selftest" ;;

@@ -11,14 +11,20 @@
 #   Lighthouse CI : oui | non                    oui : lighthouserc.* du projet, @lhci/cli en devDependency épinglée
 #   Barrière qualité : <familles> | aucune       familles de quality-check.sh dont seuls les ajouts bloquent
 #   CI : <adaptateur>                            facultatif ; sans ligne, l'adaptateur par défaut
-# Usage : bash ci.sh install | check | quality | build | lighthouse | review-guard | all
+# Fichier des déclarations : docs/factory/COTHON.md, ou le chemin de la variable COTHON_MD (spec check-local, D17).
+# Usage : bash ci.sh install | check | quality | build | lighthouse | review-guard | pr | info | all
+#         bash ci.sh sensitive <base> <tête>
 #         bash ci.sh --selftest
+# pr : la PR de l'exécution en cours, lue par l'adaptateur ({base, head, labels, approved} ou null), pour attest.sh verify --pr.
+# info : l'info de l'adaptateur (full_job, sensitive_defaults…), pour ship.sh ; light_job remplacé par « Job léger : <nom> ».
+# review-guard : la liste sensible (comme sensitive) sur le diff de la PR, sans approbation visible (approved) : échec.
+# sensitive : chemins du diff <base>...<tête> que la liste sensible attrape, un par ligne (spec check-local, D12).
 # Sortie : 0 ok, 1 échec de l'étape, 2 bloqué (déclaration absente ou illisible).
 set -uo pipefail
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 HERE="$(dirname "$SELF")"
-COTHON_MD=docs/factory/COTHON.md
+COTHON_MD="${COTHON_MD:-docs/factory/COTHON.md}"
 
 blocked() { printf 'ci : BLOQUÉ : %s\n' "$1" >&2; exit 2; }
 say() { printf 'ci : %s\n' "$1"; }
@@ -86,9 +92,44 @@ load_ci() {
   [[ -n "$CI_ADAPTER" ]] || blocked "adaptateur de CI « $name » introuvable (adapters/ci/$name/ci.sh, posé par presets.sh apply)"
 }
 
-# Vise le diff de la PR depuis son ancêtre commun, même si un fichier est supprimé.
+do_pr() { load_ci; bash "$CI_ADAPTER/ci.sh" pr || blocked "PR illisible par l'adaptateur de CI ($CI_ADAPTER)"; }
+
+# Ligne « Job léger » des déclarations : remplace light_job de l'adaptateur (cothon : pr-checks, critère 22).
+do_info() {
+  local info light
+  load_ci
+  info=$(bash "$CI_ADAPTER/ci.sh" info) || blocked "info illisible par l'adaptateur de CI ($CI_ADAPTER)"
+  light=$(decl "Job léger")
+  [[ -z "$light" ]] && { printf '%s\n' "$info"; return 0; }
+  jq -ce --arg l "$light" '.light_job = $l' <<< "$info" || blocked "info illisible par l'adaptateur de CI ($CI_ADAPTER)"
+}
+
+# Défauts sensibles du cœur (spec check-local, D12), en pathspec :(glob) : `**/` en tête vaut aussi à la racine.
+SENSITIVE_CORE=('.cothon/**' '**/AGENTS.md' 'tests/holdout/**' '.agents/**' '.mcp.json' '.vscode/**' 'tools/factory/review/**' 'docs/factory/COTHON.md')
+
+# Liste sensible = défauts du cœur + sensitive_defaults de l'adaptateur + .cothon/sensitive-paths lu sur <base> :
+# une PR ne se retire jamais elle-même de la liste. Rend les chemins touchés (anciens et nouveaux noms).
+do_sensitive() {
+  (( $# == 2 )) || blocked "usage : ci.sh sensitive <base> <tête>"
+  local info p pats=()
+  git rev-parse -q --verify "$1^{commit}" >/dev/null || blocked "base $1 absente du dépôt local"
+  git rev-parse -q --verify "$2^{commit}" >/dev/null || blocked "tête $2 absente du dépôt local"
+  load_ci
+  info=$(bash "$CI_ADAPTER/ci.sh" info) || blocked "info illisible par l'adaptateur de CI ($CI_ADAPTER)"
+  for p in "${SENSITIVE_CORE[@]}"; do pats+=(":(glob)$p"); done
+  while IFS= read -r p; do [[ -n "$p" ]] && pats+=(":(glob)$p"); done < <(jq -r '.sensitive_defaults[]? | strings' <<< "$info")
+  while IFS= read -r p; do
+    p=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<< "$p")
+    [[ -z "$p" || "$p" == \#* ]] || pats+=(":(glob)$p")
+  done < <(git show "$1:.cothon/sensitive-paths" 2>/dev/null)
+  git diff --name-only --no-renames "$1...$2" -- "${pats[@]}" || blocked "diff $1...$2 indisponible"
+}
+
+# Garde des zones sensibles (spec check-local, critère 12) : la liste de do_sensitive, lue sur la base de la PR,
+# appliquée au diff base...tête ; refuse si l'adaptateur de CI ne voit pas l'approbation (champ approved de pr,
+# jamais le port approval). Hors PR, ne fait rien.
 do_review_guard() {
-  local pr base head rc=0
+  local pr base head sens
   load_ci
   pr=$(bash "$CI_ADAPTER/ci.sh" pr) || blocked "PR illisible par l'adaptateur de CI ($CI_ADAPTER)"
   [[ "$pr" == null ]] && return 0
@@ -96,101 +137,30 @@ do_review_guard() {
   [[ "$pr" == \{* ]] || blocked "réponse de l'adaptateur de CI qui n'est ni null ni un objet ($CI_ADAPTER)"
   base=$(jq -er '.base | strings | select(test("^[a-f0-9]{40}$"))' <<< "$pr") || blocked "base de PR invalide"
   head=$(jq -er '.head | strings | select(test("^[a-f0-9]{40}$"))' <<< "$pr") || blocked "tête de PR invalide"
-  git diff --quiet --no-ext-diff --no-renames "$base...$head" -- AGENTS.md ':(glob)**/AGENTS.md' tools/factory/review/ || rc=$?
-  case "$rc" in
-    0) return 0 ;;
-    1) ;;
-    *) blocked "diff de PR indisponible" ;;
-  esac
-  if jq -e 'any(.labels[]?; . == "human:approved")' <<< "$pr" >/dev/null; then
-    say "configuration de revue approuvée"
+  sens=$(do_sensitive "$base" "$head") || exit 2
+  [[ -z "$sens" ]] && return 0
+  jq -e '.approved | type == "boolean"' <<< "$pr" >/dev/null 2>&1 || blocked "réponse de l'adaptateur de CI sans approved booléen"
+  if jq -e '.approved' <<< "$pr" >/dev/null; then
+    say "zone sensible approuvée : $(tr '\n' ' ' <<< "$sens" | sed 's/ $//')"
   else
-    say "configuration de revue modifiée : approbation humaine requise"
+    say "zone sensible modifiée : approbation humaine requise : $(tr '\n' ' ' <<< "$sens" | sed 's/ $//')"
     return 1
   fi
 }
 
-selftest() {
-  local t ok=0 rc out base head event template
-  t=$(mktemp -d "${TMPDIR:-/tmp}/ci-selftest.XXXXXX") || exit 1
-  trap 'rm -rf "$t"' RETURN
-  mkdir -p "$t/p/docs/factory" "$t/p/src" && cd "$t/p" || exit 1
-  fail() { echo "selftest : $1"; ok=1; }
-  printf 'Version : 0.13.0\n' > "$COTHON_MD"
-  bash "$SELF" check >/dev/null 2>"$t/err"; rc=$?
-  (( rc == 2 )) && grep -q 'Commande check' "$t/err" || fail "check sans déclaration : sortie $rc, attendu 2"
-  printf 'Commande check : echo check-ok\nCommande build : mkdir -p dist && head -c 3000 /dev/zero > dist/a.js\nSortie du build : dist\nBudget du build : 100 Ko\nBarrière qualité : aucune\nLighthouse CI : non\n' > "$COTHON_MD"
-  out=$(bash "$SELF" check 2>&1); rc=$?
-  (( rc == 0 )) && grep -q check-ok <<< "$out" || fail "check : sortie $rc ($out)"
-  out=$(bash "$SELF" build 2>&1); rc=$?
-  (( rc == 0 )) && grep -q 'budget tenu' <<< "$out" || fail "build sous budget : sortie $rc ($out)"
-  sed -i.bak 's/^Budget du build : 100 Ko/Budget du build : 1 Ko/' "$COTHON_MD"
-  out=$(bash "$SELF" build 2>&1); rc=$?
-  (( rc == 1 )) && grep -q 'budget dépassé' <<< "$out" || fail "build au-dessus du budget : sortie $rc, attendu 1 ($out)"
-  sed -i.bak 's/^Budget du build : 1 Ko/Budget du build : beaucoup/' "$COTHON_MD"
-  bash "$SELF" build >/dev/null 2>&1; rc=$?
-  (( rc == 2 )) || fail "budget illisible : sortie $rc, attendu 2"
-  out=$(bash "$SELF" quality 2>&1); rc=$?
-  (( rc == 0 )) && grep -q 'aucune famille' <<< "$out" || fail "barrière aucune : sortie $rc"
-  sed -i.bak 's/^Barrière qualité : aucune/Barrière qualité : env/' "$COTHON_MD"
-  bash "$SELF" quality >/dev/null 2>"$t/err"; rc=$?
-  if [[ -f "$HERE/quality-check.sh" ]]; then :; else (( rc == 2 )) || fail "barrière sans quality-check.sh : sortie $rc, attendu 2"; fi
-  out=$(bash "$SELF" lighthouse 2>&1); rc=$?
-  (( rc == 0 )) && grep -q 'non déclaré' <<< "$out" || fail "lighthouse non déclaré : sortie $rc"
-  printf '{ "name": "x" }\n' > package.json
-  bash "$SELF" install >/dev/null 2>&1; rc=$?
-  (( rc == 2 )) || fail "install sans packageManager : sortie $rc, attendu 2"
-  git init -q
-  git -c user.name=Test -c user.email=test@example.invalid commit -qm base --allow-empty
-  base=$(git rev-parse HEAD)
-  printf '# règles\n' > AGENTS.md
-  git add AGENTS.md
-  git -c user.name=Test -c user.email=test@example.invalid commit -qm juge
-  head=$(git rev-parse HEAD)
-  # Adaptateur factice du port ci, posé à côté d'une copie du script comme le fait presets.sh (dossier et ligne
-  # du lock) : il rend la PR écrite dans FAUSSE_PR, ou null ; FAUX_CODE le fait sortir sans rien écrire.
-  mkdir -p "$t/c/bin/adapters/ci/factice"
-  cp "$SELF" "$t/c/bin/ci.sh"
-  printf '#!/usr/bin/env bash\n[[ "$1" == pr ]] || exit 2\n[[ -n "${FAUX_CODE:-}" ]] && exit "$FAUX_CODE"\nif [[ -n "${FAUSSE_PR:-}" ]]; then cat "$FAUSSE_PR"; else echo null; fi\n' \
-    > "$t/c/bin/adapters/ci/factice/ci.sh"
-  bash "$t/c/bin/ci.sh" review-guard >/dev/null 2>"$t/err"; rc=$?
-  (( rc == 2 )) && grep -q 'aucun adaptateur de CI posé' "$t/err" || fail "copie sans lock : sortie $rc, attendu 2"
-  printf 'preset bin/ci\nsha256 0 bin/ci\nsha256 0 adapter/ci/factice\n' > "$t/c/presets.lock"
-  event="$t/pr.json"
-  jq -n --arg base "$base" --arg head "$head" '{base:$base, head:$head, labels:[]}' > "$event"
-  bash "$t/c/bin/ci.sh" review-guard >"$t/out"; rc=$?
-  (( rc == 0 )) || fail "hors PR, adaptateur du lock : sortie $rc"
-  FAUSSE_PR="$event" bash "$t/c/bin/ci.sh" review-guard >"$t/out"; rc=$?
-  (( rc == 1 )) && grep -q 'approbation humaine requise' "$t/out" || fail "AGENTS.md doit déclencher la garde"
-  for code in 0 1; do
-    FAUX_CODE=$code bash "$t/c/bin/ci.sh" review-guard >/dev/null 2>&1; rc=$?
-    (( rc == 2 )) || fail "adaptateur muet qui sort $code : sortie $rc, attendu 2"
-  done
-  jq '.labels = ["human:approved"]' "$event" > "$event.tmp"
-  mv "$event.tmp" "$event"
-  FAUSSE_PR="$event" bash "$t/c/bin/ci.sh" review-guard >/dev/null || fail "la garde refuse une PR approuvée"
-  jq '.base = "pas-un-sha"' "$event" > "$event.tmp"
-  FAUSSE_PR="$event.tmp" bash "$t/c/bin/ci.sh" review-guard >/dev/null 2>&1; rc=$?
-  (( rc == 2 )) || fail "base de PR invalide : sortie $rc, attendu 2"
-  printf 'CI : absent\n' >> "$COTHON_MD"
-  bash "$t/c/bin/ci.sh" review-guard >/dev/null 2>"$t/err"; rc=$?
-  (( rc == 2 )) && grep -q '« absent » introuvable' "$t/err" || fail "adaptateur déclaré absent : sortie $rc, attendu 2"
-  sed -i.bak 's/^CI : absent$/CI : Faux Nom/' "$COTHON_MD"
-  bash "$t/c/bin/ci.sh" review-guard >/dev/null 2>"$t/err"; rc=$?
-  (( rc == 2 )) && grep -q "n'est pas un nom d'adaptateur" "$t/err" || fail "nom d'adaptateur invalide : sortie $rc, attendu 2"
-  # Déclaration retirée après un changement d'adaptateur : le lock désigne l'adaptateur, pas un dossier resté.
-  mkdir -p "$t/c/bin/adapters/ci/ancien" && printf '#!/usr/bin/env bash\nexit 2\n' > "$t/c/bin/adapters/ci/ancien/ci.sh"
-  sed -i.bak '/^CI : Faux Nom$/d' "$COTHON_MD"
-  FAUSSE_PR="$event" bash "$t/c/bin/ci.sh" review-guard >/dev/null || fail "adaptateur du lock ignoré à côté d'un ancien dossier"
-  (( ok == 0 )) && echo "selftest : ok"
-  return "$ok"
-}
+if [[ "${1:-}" == --selftest ]]; then
+  # L'autotest est tenu par l'atelier de cothon, hors du paquet installé : c'est lui qui dit où (D23).
+  st="${COTHON_SELFTEST_DIR:-}/ci.test.sh"
+  [[ -n "${COTHON_SELFTEST_DIR:-}" && -f "$st" ]] \
+    || { printf '%s : --selftest demande un checkout de cothon (lancé par « cothon check » depuis ce checkout)\n' ci >&2; exit 2; }
+  exec bash "$st"
+fi
 
 cmd="${1:-}"
 case "$cmd" in
-  --selftest) selftest; exit $? ;;
-  install | check | quality | build | lighthouse | review-guard | all) ;;
-  *) blocked "usage : ci.sh install|check|quality|build|lighthouse|review-guard|all | --selftest" ;;
+  install | check | quality | build | lighthouse | review-guard | pr | info | all) (( $# <= 1 )) || blocked "$cmd n'attend pas d'argument" ;;
+  sensitive) ;;
+  *) blocked "usage : ci.sh install|check|quality|build|lighthouse|review-guard|pr|info|all | sensitive <base> <tête> | --selftest" ;;
 esac
 command -v jq >/dev/null || blocked "jq absent"
 [[ -f "$COTHON_MD" ]] || blocked "$COTHON_MD absent : cothon n'est pas installé dans ce projet"
@@ -203,4 +173,5 @@ if [[ "$cmd" == all ]]; then
   done
   exit "$rc"
 fi
-"do_${cmd//-/_}"
+shift
+"do_${cmd//-/_}" "$@"
