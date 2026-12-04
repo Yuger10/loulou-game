@@ -17,7 +17,7 @@ sha256	94d0b943c637f0dc74d71b188f3cf94a48f5c93426e3ad2a0e2ceba5a1ccf864	.cothon/
 sha256	69564087da04faf3ffba515840b3473e60c0f50cb3e312c21d4a26e3752ba0f8	.cothon/bin/adapters/tooling/reference/presets.tsv	adapters/tooling/reference/presets.tsv
 sha256	7b87f770e4ad4f453ca46737fb0cdf05ec5c7777e21198efb2db5e5b55253219	.cothon/bin/adapters/tooling/reference/qualite.sh	adapters/tooling/reference/qualite.sh
 sha256	39f61e2017dddb058e9d6a19ff872de4cddada0539cd2c945c7a6df201ef9d96	.cothon/bin/approval.sh	scripts/approval.sh
-sha256	63da454701ea4ccb02a1325f2b34780c44cf8b313aa4f3b3b1c2e5f861635fe6	.cothon/bin/attest.sh	scripts/attest.sh
+sha256	cb10a6b12b7fbbe61b6915a4dc00235088f71e7c50a948faa356f8481da1e16d	.cothon/bin/attest.sh	scripts/attest.sh
 sha256	a51c64a8c44670fe5b96897034e8a8755122446f5bcbfb15c65e5ae4bd4c9864	.cothon/bin/check-docs.sh	skills/setting-up-docs/scripts/check-docs.sh
 sha256	89f7f35d0590688d9f138f03a498f0395fc04b380c84ef012e6446ed2fdf147d	.cothon/bin/ci-budget.sh	scripts/ci-budget.sh
 sha256	0990cbcf10946cc38b0c123c1d5c32ce4195bf4b79ce8d0c47af14cb89956210	.cothon/bin/ci.sh	scripts/ci.sh
@@ -29,7 +29,7 @@ sha256	c4d11ef733481b610b3f6c8599726c8d73f60d772886d4e6c29048816cc3d753	.cothon/
 sha256	fdcb7603a869797012efddfa0b61a6e50c16cb644fcac9cd22891f0992eda481	.cothon/bin/quality-check.sh	scripts/quality-check.sh
 sha256	b7863ba66c2d602f6ed7d43262d92de23ad0b907fd5d3d8902133c0fbc25d6fc	.cothon/bin/ship.sh	scripts/ship.sh
 sha256	b08de4528b7fea1baf72e0020bbb656db0f61bd78a77ee754aeb0def2dc127a4	.cothon/bin/work-status.sh	periple/scripts/work-status.sh
-sha256	6c848ad4560b4bd6f4bc766ad7caedd36032c8a8afc2d15578cf6e2646dc39ec	.cothon/presets.lock	-
+sha256	c45352e7c69cf937ce0459589b6c51f9237908528ba2e2cd6f9c20a51b0b0de6	.cothon/presets.lock	-
 sha256	ffa2e64e800842a8dff2f56290fa566c41836045f9e7c19b4601e43527df0897	.cothon/presets/oxlint/base.json	presets/oxlint/base.json
 sha256	61e5299a92f15e69a40483c3ed1f956a07b3b39c8faf1cd8615af0c9e9f05e8d	.cothon/presets/oxlint/qualite.json	presets/oxlint/qualite.json
 sha256	f89bee8f88023654910b486d5cf71c52e55e95345ca5dd12922df6ac476e0785	.cothon/presets/typescript/strict.json	presets/typescript/strict.json
