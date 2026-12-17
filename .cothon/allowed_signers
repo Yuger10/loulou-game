@@ -10,4 +10,4 @@
 # Aucune clé n'est inventée : chaque signataire ajoute sa ligne par une PR sensible (revue humaine) ; retirer la
 # ligne révoque la clé. Détail : docs/reference/check-local.md du paquet cothon, « Clés de signature ».
 # AmrouOUNI : clé dédiée ~/.ssh/cothon_sign du Mac (même ligne que dans cothon et quille).
-AmrouOUNI namespaces="cothon-attest,cothon-ship" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDjUsDx5uSkDuUaRirjyvszWbFARabdvHfkN85qWew0X cothon-sign AmrouOUNI mac
+AmrouOUNI namespaces="cothon-attest,cothon-ship" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMK1y7IM1v7QWLeoZtRl3VIPDsosLglMBF6nAPaQ3Zrd cothon-sign AmrouOUNI mac
